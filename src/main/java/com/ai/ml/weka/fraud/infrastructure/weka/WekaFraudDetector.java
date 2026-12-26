@@ -47,24 +47,6 @@ public class WekaFraudDetector implements IFraudDetector {
     }
 
     @Override
-    public boolean detectFraud(Transaction transaction) {
-        Classifier currentClassifier = this.classifierModel;
-        if (currentClassifier == null) {
-            throw new ModelNotReadyException("The model should be trained before detecting fraud!");
-        }
-
-        try {
-            double prediction = currentClassifier.classifyInstance(
-                    this.wekaTransactionMapper.toInstance(transaction)
-            );
-
-            return this.wekaTransactionMapper.isFraudPrediction(prediction);
-        } catch (Exception ex) {
-            throw new FraudDetectionException("The transaction could not be classified!", ex);
-        }
-    }
-
-    @Override
     public double fraudProbability(Transaction transaction) {
         Classifier currentClassifier = this.currentClassifier();
 

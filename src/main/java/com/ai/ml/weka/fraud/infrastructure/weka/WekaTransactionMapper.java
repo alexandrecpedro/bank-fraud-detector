@@ -43,9 +43,6 @@ public class WekaTransactionMapper {
         return this.fraudAttribute.indexOfValue(EFraudLabel.FRAUD.getLabel());
     }
 
-    public boolean isFraudPrediction(double prediction) {
-        return EFraudLabel.fromLabel(this.fraudAttribute.value((int) prediction)).getIsFraud();
-    }
     private Instances createHeader() {
         ArrayList<Attribute> attributes =
                 new ArrayList<>(List.of(this.amountAttribute, this.originAttribute, this.fraudAttribute));
