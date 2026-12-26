@@ -51,7 +51,7 @@ class WekaFraudDetectorTest {
         when(this.wekaTrainingDataReader.read(same(this.trainingData), isA(ArffLoader.class)))
                 .thenReturn(new InMemoryTrainingDataProvider().getExamples());
 
-        assertClassification(new ArffTrainingDataProvider(this.wekaTrainingDataReader, this.trainingData),
+        assertClassification(new ArffTrainingDataProvider(this.wekaTrainingDataReader, this.trainingData)::getExamples,
                 amount, origin, expectedFraud);
     }
 
@@ -60,7 +60,7 @@ class WekaFraudDetectorTest {
         when(this.wekaTrainingDataReader.read(same(this.trainingData), isA(CSVLoader.class)))
                 .thenReturn(new InMemoryTrainingDataProvider().getExamples());
 
-        assertClassification(new CsvTrainingDataProvider(this.wekaTrainingDataReader, this.trainingData),
+        assertClassification(new CsvTrainingDataProvider(this.wekaTrainingDataReader, this.trainingData)::getExamples,
                 amount, origin, expectedFraud);
     }
 
