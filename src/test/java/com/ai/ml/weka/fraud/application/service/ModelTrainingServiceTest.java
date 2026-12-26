@@ -16,9 +16,10 @@ import static org.mockito.Mockito.*;
 
 public class ModelTrainingServiceTest {
     private final IFraudDetector fraudDetector = mock(IFraudDetector.class);
+    private final ModelEvaluationService modelEvaluationService = mock(ModelEvaluationService.class);
     private final List<Runnable> scheduledTasks = new ArrayList<>();
     private final ModelTrainingService modelTrainingService =
-        new ModelTrainingService(this.fraudDetector, this.scheduledTasks::add);
+        new ModelTrainingService(this.fraudDetector, this.modelEvaluationService, this.scheduledTasks::add);
 
     @Test
     void startsAsNotTrained() {
@@ -30,8 +31,29 @@ public class ModelTrainingServiceTest {
         this.modelTrainingService.startTraining();
 
         assertThat(this.modelTrainingService.getTrainingStatus()).isEqualTo(ETrainingStatus.TRAINING);
-        verifyNoInteractions(this.fraudDetector);
+        verifyNoInteractions(this.fraudDetector, this.modelEvaluationService);
 
+        runScheduledTask();
+
+        assertThat(this.modelTrainingService.getTrainingStatus()).isEqualTo(ETrainingStatus.READY);
+    }
+
+    @Test
+    void evaluatesTheModelAfterTrainingIt() {
+        this.modelTrainingService.startTraining();
+        runScheduledTask();
+
+        var inOrder = inOrder(this.fraudDetector, this.modelEvaluationService);
+        inOrder.verify(this.fraudDetector).train();
+        inOrder.verify(this.modelEvaluationService).evaluateAndSave();
+    }
+
+    @Test
+    void staysReadyWhenTheEvaluationFails() {
+        doThrow(new FraudDetectionException("The model could not be evaluated!", new IllegalStateException()))
+            .when(this.modelEvaluationService).evaluateAndSave();
+
+        this.modelTrainingService.startTraining();
         runScheduledTask();
 
         assertThat(this.modelTrainingService.getTrainingStatus()).isEqualTo(ETrainingStatus.READY);
@@ -55,6 +77,7 @@ public class ModelTrainingServiceTest {
         this.modelTrainingService.startTraining();
         runScheduledTask();
         assertThat(this.modelTrainingService.getTrainingStatus()).isEqualTo(ETrainingStatus.FAILED);
+        verifyNoInteractions(this.modelEvaluationService);
 
         this.modelTrainingService.startTraining();
         runScheduledTask();
@@ -63,9 +86,10 @@ public class ModelTrainingServiceTest {
 
     @Test
     void doesNotStayInTrainingWhenTheTaskIsRejected() {
-        ModelTrainingService rejecting = new ModelTrainingService(this.fraudDetector, task -> {
-            throw new RejectedExecutionException("Queue is full!");
-        });
+        ModelTrainingService rejecting = new ModelTrainingService(this.fraudDetector, this.modelEvaluationService,
+            task -> {
+                throw new RejectedExecutionException("Queue is full!");
+            });
 
         assertThatThrownBy(rejecting::startTraining).isInstanceOf(RejectedExecutionException.class);
         assertThat(rejecting.getTrainingStatus()).isEqualTo(ETrainingStatus.FAILED);

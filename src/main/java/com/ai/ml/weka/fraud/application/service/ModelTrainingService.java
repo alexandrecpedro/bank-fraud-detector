@@ -15,12 +15,16 @@ import java.util.concurrent.atomic.AtomicReference;
 public class ModelTrainingService {
     private static final Logger log = LoggerFactory.getLogger(ModelTrainingService.class);
     private final IFraudDetector fraudDetector;
+    private final ModelEvaluationService modelEvaluationService;
     private final Executor executor;
     private final AtomicReference<ETrainingStatus> trainingStatusAtomicReference =
         new AtomicReference<>(ETrainingStatus.NOT_TRAINED);
 
-    public ModelTrainingService(IFraudDetector fraudDetector, Executor executor) {
+    public ModelTrainingService(IFraudDetector fraudDetector,
+                                ModelEvaluationService modelEvaluationService,
+                                Executor executor) {
         this.fraudDetector = fraudDetector;
+        this.modelEvaluationService = modelEvaluationService;
         this.executor = executor;
     }
 
@@ -47,12 +51,21 @@ public class ModelTrainingService {
         try {
             log.info("Training fraud detection model...");
             this.fraudDetector.train();
+            evaluateModel();
             trainingStatusResult = ETrainingStatus.READY;
             log.info("Fraud detection model is ready!");
         } catch (RuntimeException ex) {
             log.error("Fraud detection model training failed!", ex);
         } finally {
             this.trainingStatusAtomicReference.set(trainingStatusResult);
+        }
+    }
+
+    private void evaluateModel() {
+        try {
+            this.modelEvaluationService.evaluateAndSave();
+        } catch (RuntimeException ex) {
+            log.error("The model evaluation could not be saved!", ex);
         }
     }
 }
