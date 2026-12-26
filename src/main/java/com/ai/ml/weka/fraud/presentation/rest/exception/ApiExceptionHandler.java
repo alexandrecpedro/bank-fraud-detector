@@ -1,9 +1,6 @@
 package com.ai.ml.weka.fraud.presentation.rest.exception;
 
-import com.ai.ml.weka.fraud.domain.exception.AnalysisNotFoundException;
-import com.ai.ml.weka.fraud.domain.exception.FraudDetectionException;
-import com.ai.ml.weka.fraud.domain.exception.ModelNotReadyException;
-import com.ai.ml.weka.fraud.domain.exception.TrainingInProgressException;
+import com.ai.ml.weka.fraud.domain.exception.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataAccessResourceFailureException;
@@ -48,8 +45,8 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         return fieldError.getField() + ": " + message;
     }
 
-    @ExceptionHandler(AnalysisNotFoundException.class)
-    public ProblemDetail handleAnalysisNotFound(AnalysisNotFoundException ex) {
+    @ExceptionHandler({AnalysisNotFoundException.class, ModelEvaluationNotFoundException.class})
+    public ProblemDetail handleResourceNotFound(RuntimeException ex) {
         log.warn("Resource not found: {}", ex.getMessage());
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
     }
