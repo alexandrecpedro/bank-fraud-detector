@@ -12,17 +12,17 @@ Assessment from 2026-12-24.
 
 ## Where to start
 
-1. Grow the dataset.
+1. Evaluate the model with a separate test set and a baseline.
 
 ## 1. Data and model (high priority)
 
-- [ ] **More examples:** there are 11, 7 of them fraud, and no legitimate international case. Also include values close to the decision boundary.
-- [ ] **Evaluation:** the 90.9% comes from cross-validation on 11 rows. Set aside a test set and compare against a baseline (`ZeroR`).
+- [x] **More examples:** there are 28, 13 of them fraud, with legitimate international cases and values close to the decision boundary.
+- [ ] **Evaluation:** the 92.9% accuracy comes from cross-validation on 28 fictitious rows. Set aside a test set and compare against a baseline (`ZeroR`).
 - [ ] **Metrics:** fraud is usually rare; prioritize precision, recall and the area under the precision-recall curve over accuracy.
 - [ ] **Attributes:** besides amount and origin, consider time of day, transaction frequency, country and merchant type.
 - [ ] **Score:** use `distributionForInstance` to return a probability and define the decision threshold.
 
-Today the result depends only on the amount (above 400 is fraud); the origin has no weight in the tree.
+Today the tree uses amount and origin: up to 850 is legitimate; above it, domestic transactions are fraud and international ones only above 3000.
 
 When changing the data, update `transactions.arff` and `transactions.csv` together, in the same order: `TrainingDataFilesTest` compares them. The expected results in `FraudApiIT` may need adjusting too. `InMemoryTrainingDataProvider` is a frozen test fixture and does not change with the files.
 
