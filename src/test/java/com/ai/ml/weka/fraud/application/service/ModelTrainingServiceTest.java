@@ -1,0 +1,77 @@
+package com.ai.ml.weka.fraud.application.service;
+
+import com.ai.ml.weka.fraud.application.port.IFraudDetector;
+import com.ai.ml.weka.fraud.domain.exception.FraudDetectionException;
+import com.ai.ml.weka.fraud.domain.exception.TrainingInProgressException;
+import com.ai.ml.weka.fraud.domain.model.training.ETrainingStatus;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.RejectedExecutionException;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.*;
+
+public class ModelTrainingServiceTest {
+    private final IFraudDetector fraudDetector = mock(IFraudDetector.class);
+    private final List<Runnable> scheduledTasks = new ArrayList<>();
+    private final ModelTrainingService modelTrainingService =
+        new ModelTrainingService(this.fraudDetector, this.scheduledTasks::add);
+
+    @Test
+    void startsAsNotTrained() {
+        assertThat(this.modelTrainingService.getTrainingStatus()).isEqualTo(ETrainingStatus.NOT_TRAINED);
+    }
+
+    @Test
+    void trainsInBackground() {
+        this.modelTrainingService.startTraining();
+
+        assertThat(this.modelTrainingService.getTrainingStatus()).isEqualTo(ETrainingStatus.TRAINING);
+        verifyNoInteractions(this.fraudDetector);
+
+        runScheduledTask();
+
+        assertThat(this.modelTrainingService.getTrainingStatus()).isEqualTo(ETrainingStatus.READY);
+    }
+
+    @Test
+    void rejectsASecondTrainingWhileOneIsRunning() {
+        this.modelTrainingService.startTraining();
+
+        assertThatThrownBy(this.modelTrainingService::startTraining)
+            .isInstanceOf(TrainingInProgressException.class);
+        assertThat(this.scheduledTasks).hasSize(1);
+    }
+
+    @Test
+    void allowsANewTrainingAfterAFailure() {
+        doThrow(new FraudDetectionException("The model could not be trained!", new IllegalStateException()))
+            .doNothing()
+            .when(this.fraudDetector).train();
+
+        this.modelTrainingService.startTraining();
+        runScheduledTask();
+        assertThat(this.modelTrainingService.getTrainingStatus()).isEqualTo(ETrainingStatus.FAILED);
+
+        this.modelTrainingService.startTraining();
+        runScheduledTask();
+        assertThat(this.modelTrainingService.getTrainingStatus()).isEqualTo(ETrainingStatus.READY);
+    }
+
+    @Test
+    void doesNotStayInTrainingWhenTheTaskIsRejected() {
+        ModelTrainingService rejecting = new ModelTrainingService(this.fraudDetector, task -> {
+            throw new RejectedExecutionException("Queue is full!");
+        });
+
+        assertThatThrownBy(rejecting::startTraining).isInstanceOf(RejectedExecutionException.class);
+        assertThat(rejecting.getTrainingStatus()).isEqualTo(ETrainingStatus.FAILED);
+    }
+
+    private void runScheduledTask() {
+        this.scheduledTasks.removeFirst().run();
+    }
+}

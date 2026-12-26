@@ -1,0 +1,12 @@
+amount,origin,isFraud
+5000,international,yes
+10000,international,yes
+7500,international,yes
+8000,international,yes
+200,domestic,no
+150,domestic,no
+300,domestic,no
+400,domestic,no
+1000,domestic,yes
+1500,domestic,yes
+20000,domestic,yes

@@ -1,0 +1,171 @@
+package com.ai.ml.weka.fraud.presentation.rest.controller;
+
+import com.ai.ml.weka.fraud.application.service.FraudAnalysisService;
+import com.ai.ml.weka.fraud.domain.exception.AnalysisNotFoundException;
+import com.ai.ml.weka.fraud.domain.exception.FraudDetectionException;
+import com.ai.ml.weka.fraud.domain.exception.ModelNotReadyException;
+import com.ai.ml.weka.fraud.domain.model.EOrigin;
+import com.ai.ml.weka.fraud.domain.model.Transaction;
+import com.ai.ml.weka.fraud.domain.model.analysis.FraudAnalysis;
+import com.ai.ml.weka.fraud.domain.model.paging.PagedResult;
+import com.ai.ml.weka.fraud.presentation.rest.exception.ApiExceptionHandler;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.springframework.dao.DataAccessResourceFailureException;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.orm.jpa.JpaSystemException;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.transaction.CannotCreateTransactionException;
+
+import java.sql.SQLException;
+import java.time.Instant;
+import java.util.List;
+import java.util.stream.Stream;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+public class BankFraudDetectionControllerTest {
+    private static final String ANALYSES = "/api/v1/fraud/analyses";
+    private static final String PREDICTIONS = "/api/v1/fraud/predictions";
+    private static final String PAYLOAD = """
+            {"amount": 5000, "origin": "INTERNATIONAL"}
+            """;
+    private static final FraudAnalysis ANALYSIS = new FraudAnalysis(
+        1L, new Transaction(5000, EOrigin.INTERNATIONAL), true, Instant.parse("2026-01-01T10:00:00Z"));
+
+    private final FraudAnalysisService analysisService = mock(FraudAnalysisService.class);
+    private final MockMvc mockMvc = MockMvcBuilders
+            .standaloneSetup(new BankFraudDetectionController(analysisService))
+            .setControllerAdvice(new ApiExceptionHandler())
+            .build();
+
+    @Test
+    void returnsPrediction() throws Exception {
+        when(analysisService.analyze(any())).thenReturn(true);
+        mockMvc.perform(post(PREDICTIONS)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(PAYLOAD))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.isFraud").value(true));
+    }
+    @Test
+    void returnsAPageOfAnalyses() throws Exception {
+        when(analysisService.findAnalyses(any(), any()))
+            .thenReturn(new PagedResult<>(List.of(ANALYSIS), 1, 20, 1));
+
+        mockMvc.perform(get(ANALYSES))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.content[0].id").value(1))
+            .andExpect(jsonPath("$.totalPages").value(1));
+    }
+
+    @Test
+    void returnsAnAnalysisById() throws Exception {
+        when(analysisService.findAnalysisById(1L)).thenReturn(ANALYSIS);
+
+        mockMvc.perform(get(ANALYSES + "/1"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.amount").value(5000.0));
+    }
+
+    @Test
+    void rejectsNegativeAmount() throws Exception {
+        mockMvc.perform(post(PREDICTIONS)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                                {"amount": -1, "origin": "DOMESTIC"}
+                                """))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.detail").value("Invalid request!"))
+            .andExpect(jsonPath("$.errorMessages").isNotEmpty());
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', textBlock = """
+            size=101    | size: size must be at most 100
+            page=0      | page: page must be at least 1
+            origin=MARS | origin: invalid value
+            """)
+    void rejectsInvalidSearchParameters(String parameter, String message) throws Exception {
+        mockMvc.perform(get(ANALYSES + "?" + parameter))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.errorMessages[0]").value(message));
+    }
+
+    @Test
+    void rejectsAnInvertedAmountRange() throws Exception {
+        mockMvc.perform(get(ANALYSES + "?minAmount=10&maxAmount=1"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.detail").value("Minimum amount cannot be greater than maximum amount!"));
+    }
+
+    @Test
+    void reportsAnUnknownAnalysisAsNotFound() throws Exception {
+        when(analysisService.findAnalysisById(99L)).thenThrow(new AnalysisNotFoundException(99));
+
+        mockMvc.perform(get(ANALYSES + "/99"))
+            .andExpect(status().isNotFound())
+            .andExpect(jsonPath("$.detail").value("Analysis not found: 99"));
+    }
+
+    @ParameterizedTest
+    @MethodSource("predictionFailures")
+    void reportsPredictionFailures(RuntimeException failure, HttpStatus expected, String detail) throws Exception {
+        when(analysisService.analyze(any())).thenThrow(failure);
+
+        mockMvc.perform(post(PREDICTIONS).contentType(MediaType.APPLICATION_JSON).content(PAYLOAD))
+            .andExpect(status().is(expected.value()))
+            .andExpect(jsonPath("$.detail").value(detail));
+    }
+
+    private static Stream<Arguments> predictionFailures() {
+        return Stream.of(
+            Arguments.of(new ModelNotReadyException("Not trained!"),
+                HttpStatus.SERVICE_UNAVAILABLE, "The service is not ready! Try again later."),
+            Arguments.of(new FraudDetectionException("Weka failed!", new Exception()),
+                HttpStatus.INTERNAL_SERVER_ERROR, "The transaction could not be analyzed!"),
+            Arguments.of(new IllegalStateException("Internal detail"),
+                HttpStatus.INTERNAL_SERVER_ERROR, "Unexpected error!"));
+    }
+
+    @ParameterizedTest
+    @MethodSource("databaseFailures")
+    void reportsServiceUnavailableWhenTheDatabaseIsDown(RuntimeException failure) throws Exception {
+        when(analysisService.findAnalyses(any(), any())).thenThrow(failure);
+
+        mockMvc.perform(get(ANALYSES))
+            .andExpect(status().isServiceUnavailable());
+    }
+
+    private static Stream<RuntimeException> databaseFailures() {
+        return Stream.of(
+            new DataAccessResourceFailureException("Database is down!"),
+            new CannotCreateTransactionException("Database is down!"),
+            jpaFailure("57P01"),
+            jpaFailure("08006"));
+    }
+
+    @Test
+    void reportsOtherJpaFailuresAsInternalError() throws Exception {
+        when(analysisService.findAnalyses(any(), any())).thenThrow(jpaFailure("42P01"));
+
+        mockMvc.perform(get(ANALYSES))
+            .andExpect(status().isInternalServerError());
+    }
+
+    private static JpaSystemException jpaFailure(String sqlState) {
+        return new JpaSystemException(
+            new RuntimeException(new SQLException("Database failure!", sqlState)));
+    }
+}
