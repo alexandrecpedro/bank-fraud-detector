@@ -34,6 +34,7 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class WekaFraudDetectorTest {
+    private static final double THRESHOLD = 0.5;
 
     @Mock
     private WekaTrainingDataReader wekaTrainingDataReader;
@@ -71,7 +72,7 @@ class WekaFraudDetectorTest {
         );
 
         assertThat(wekaFraudDetector.isReady()).isFalse();
-        assertThatThrownBy(() -> wekaFraudDetector.detectFraud(new Transaction(5000, EOrigin.INTERNATIONAL)))
+        assertThatThrownBy(() -> wekaFraudDetector.fraudProbability(new Transaction(5000, EOrigin.INTERNATIONAL)))
             .isInstanceOf(ModelNotReadyException.class);
     }
 
@@ -88,7 +89,8 @@ class WekaFraudDetectorTest {
         wekaFraudDetector.train();
 
         assertThatThrownBy(wekaFraudDetector::train).isInstanceOf(FraudDetectionException.class);
-        assertThat(wekaFraudDetector.detectFraud(new Transaction(5000, EOrigin.INTERNATIONAL))).isTrue();
+        assertThat(wekaFraudDetector.fraudProbability(new Transaction(5000, EOrigin.INTERNATIONAL)))
+            .isGreaterThan(THRESHOLD);
     }
 
     private static void assertClassification(ITrainingDataProvider trainingDataProvider,
@@ -97,7 +99,10 @@ class WekaFraudDetectorTest {
                 new J48(), trainingDataProvider, new WekaTransactionMapper());
         detector.train();
 
-        assertThat(detector.detectFraud(new Transaction(amount, origin))).isEqualTo(expectedFraud);
+        double probability = detector.fraudProbability(new Transaction(amount, origin));
+
+        assertThat(probability).isBetween(0.0, 1.0);
+        assertThat(probability >= THRESHOLD).isEqualTo(expectedFraud);
     }
 
     @Target(ElementType.METHOD)

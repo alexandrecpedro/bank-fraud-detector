@@ -9,6 +9,8 @@ import org.springframework.stereotype.Component;
 import weka.classifiers.AbstractClassifier;
 import weka.classifiers.Classifier;
 
+import java.util.Optional;
+
 @Component
 public class WekaFraudDetector implements IFraudDetector {
     private final Classifier classifierTemplate;
@@ -60,5 +62,25 @@ public class WekaFraudDetector implements IFraudDetector {
         } catch (Exception ex) {
             throw new FraudDetectionException("The transaction could not be classified!", ex);
         }
+    }
+
+    @Override
+    public double fraudProbability(Transaction transaction) {
+        Classifier currentClassifier = this.currentClassifier();
+
+        try {
+            double[] distribution = currentClassifier.distributionForInstance(
+                this.wekaTransactionMapper.toInstance(transaction)
+            );
+
+            return distribution[this.wekaTransactionMapper.fraudClassIndex()];
+        } catch (Exception ex) {
+            throw new FraudDetectionException("The transaction could not be classified!", ex);
+        }
+    }
+
+    private Classifier currentClassifier() {
+        return Optional.ofNullable(this.classifierModel)
+            .orElseThrow(() -> new ModelNotReadyException("The model should be trained before detecting fraud!"));
     }
 }
