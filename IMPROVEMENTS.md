@@ -12,8 +12,7 @@ Assessment from 2026-12-24.
 
 ## Where to start
 
-1. Put the project under Git version control.
-2. Grow the dataset.
+1. Grow the dataset.
 
 ## 1. Data and model (high priority)
 
@@ -41,9 +40,9 @@ When changing the data, update `transactions.arff`, `transactions.csv` and `InMe
 
 ## 4. Engineering
 
-- [ ] Create the Git repository (`.env` must not be committed).
-- [ ] Set up CI to run the tests.
-- [ ] Use Testcontainers in `AppTest`, so it no longer depends on a running database.
+- [x] Create the Git repository (`.env` must not be committed).
+- [x] Set up CI to run the tests.
+- [x] Use Testcontainers in `AppTest`, so it no longer depends on a running database.
 - [ ] In `pom.xml`, consider removing `hibernate-community-dialects` (seems unnecessary with PostgreSQL) and `spring-boot-starter` (redundant).
 
 ## About the use of AI

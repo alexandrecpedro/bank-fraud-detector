@@ -159,11 +159,12 @@ Database settings come from `.env` (see `.env.example`).
 ## Tests
 
 ```sh
-docker compose up -d --wait
 ./mvnw verify
 ```
 
-`verify` runs the tests and fails if JaCoCo coverage drops below 90% of lines or 80% of branches. The HTML report is written to `target/site/jacoco/index.html`.
+Docker must be running: the integration tests start their own PostgreSQL with Testcontainers, so neither Docker Compose nor a `.env` file is needed.
+
+`verify` runs the unit and integration tests and fails if JaCoCo coverage drops below 90% of lines or 80% of branches. The HTML report is written to `target/site/jacoco/index.html`.
 
 Dependency vulnerability scan:
 
@@ -175,7 +176,7 @@ NVD_API_KEY=<key> ./mvnw verify -Psecurity
 
 - [ ] Larger dataset, separate test set and baseline comparison
 - [ ] Fraud probability score with a configurable threshold
-- [ ] End-to-end tests with Testcontainers
+- [x] End-to-end tests with Testcontainers
 - [x] CI pipeline with coverage report
 - [ ] PDF report of metrics and history
 - [ ] Authentication (the API is currently open)
