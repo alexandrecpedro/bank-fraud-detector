@@ -1,0 +1,175 @@
+package com.ai.ml.weka.fraud.e2e;
+
+import com.ai.ml.weka.fraud.domain.model.EOrigin;
+import com.ai.ml.weka.fraud.domain.model.analysis.EFraudReason;
+import com.ai.ml.weka.fraud.domain.model.training.ETrainingStatus;
+import com.ai.ml.weka.fraud.presentation.rest.response.FraudAnalysisResponse;
+import com.ai.ml.weka.fraud.presentation.rest.response.FraudPredictionResponse;
+import com.ai.ml.weka.fraud.presentation.rest.response.ModelTrainingResponse;
+import com.ai.ml.weka.fraud.presentation.rest.response.PagedResponse;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.test.web.servlet.client.RestTestClient;
+
+import java.time.Duration;
+import java.util.List;
+import java.util.Objects;
+import java.util.stream.Stream;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
+
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@AutoConfigureRestTestClient
+@Import(TestcontainersConfiguration.class)
+public class FraudApiIT {
+    private static final String PREDICTIONS = "/api/v1/fraud/predictions";
+    private static final String ANALYSES = "/api/v1/fraud/analyses";
+    private static final String TRAINING = "/api/v1/fraud/model/training";
+
+    @Autowired
+    private RestTestClient client;
+
+    @Autowired
+    private JdbcClient jdbcClient;
+
+    @BeforeEach
+    void setUp() {
+        await().atMost(Duration.ofSeconds(30))
+            .until(() -> trainingStatus() == ETrainingStatus.READY);
+        this.jdbcClient.sql("DELETE FROM fraud_analysis").update();
+    }
+
+    static Stream<Arguments> predictions() {
+        return Stream.of(
+            arguments(200.0, EOrigin.DOMESTIC, List.of()),
+            arguments(5000.0, EOrigin.INTERNATIONAL, List.of(EFraudReason.MODEL)),
+            arguments(25000.0, EOrigin.DOMESTIC,
+                List.of(EFraudReason.MODEL, EFraudReason.AMOUNT_ABOVE_LIMIT)),
+            arguments(1.0, EOrigin.DOMESTIC, List.of(EFraudReason.CARD_TESTING))
+        );
+    }
+
+    @ParameterizedTest
+    @MethodSource("predictions")
+    void classifiesTransaction(double amount, EOrigin origin, List<EFraudReason> reasons) {
+        FraudPredictionResponse response = predict(amount, origin);
+
+        assertThat(response).isEqualTo(
+            new FraudPredictionResponse(amount, origin, !reasons.isEmpty(), reasons));
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', textBlock = """
+        sort=amount,asc              | 200,5000,25000
+        sort=amount,desc             | 25000,5000,200
+        isFraud=true&sort=amount,asc | 5000,25000
+        origin=DOMESTIC&sort=amount  | 200,25000
+        minAmount=200&maxAmount=5000&sort=amount | 200,5000
+        page=2&size=2&sort=amount    | 25000
+        """)
+    void searchesHistory(String query, String expectedAmounts) {
+        predict(5000.0, EOrigin.INTERNATIONAL);
+        predict(200.0, EOrigin.DOMESTIC);
+        predict(25000.0, EOrigin.DOMESTIC);
+
+        PagedResponse<FraudAnalysisResponse> page = search(query);
+
+        assertThat(page.content())
+            .extracting(FraudAnalysisResponse::amount)
+            .containsExactlyElementsOf(Stream.of(expectedAmounts.split(","))
+                .map(Double::valueOf)
+                .toList());
+    }
+
+    @Test
+    void findsStoredAnalysisById() {
+        predict(5000.0, EOrigin.INTERNATIONAL);
+        FraudAnalysisResponse stored = search("size=1").content().getFirst();
+
+        this.client.get().uri(ANALYSES + "/{id}", stored.id())
+            .exchange()
+            .expectStatus().isOk()
+            .expectBody(FraudAnalysisResponse.class)
+            .isEqualTo(stored);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "/999999, NOT_FOUND",
+        "?page=0, BAD_REQUEST",
+        "?size=101, BAD_REQUEST",
+        "'?sort=id,asc', BAD_REQUEST",
+        "?minAmount=10&maxAmount=1, BAD_REQUEST"
+    })
+    void rejectsInvalidQuery(String suffix, HttpStatus status) {
+        this.client.get().uri(ANALYSES + suffix)
+            .exchange()
+            .expectStatus().isEqualTo(status)
+            .expectHeader().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "{\"amount\": -1, \"origin\": \"DOMESTIC\"}",
+        "{\"amount\": 10, \"origin\": \"MARS\"}",
+        "{}"
+    })
+    void rejectsInvalidTransaction(String body) {
+        this.client.post().uri(PREDICTIONS)
+            .contentType(MediaType.APPLICATION_JSON)
+            .body(body)
+            .exchange()
+            .expectStatus().isBadRequest()
+            .expectHeader().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON);
+    }
+
+    private ETrainingStatus trainingStatus() {
+        ModelTrainingResponse response = client.get().uri(TRAINING)
+            .exchange()
+            .expectStatus().isOk()
+            .expectBody(ModelTrainingResponse.class)
+            .returnResult()
+            .getResponseBody();
+
+        return Objects.requireNonNull(response, "Training response has no body").status();
+    }
+
+    private FraudPredictionResponse predict(double amount, EOrigin origin) {
+        return this.client.post().uri(PREDICTIONS)
+            .contentType(MediaType.APPLICATION_JSON)
+            .body(new TransactionPayload(amount, origin))
+            .exchange()
+            .expectStatus().isOk()
+            .expectBody(FraudPredictionResponse.class)
+            .returnResult()
+            .getResponseBody();
+    }
+
+    private PagedResponse<FraudAnalysisResponse> search(String query) {
+        return this.client.get().uri(ANALYSES + "?" + query)
+            .exchange()
+            .expectStatus().isOk()
+            .expectBody(new ParameterizedTypeReference<PagedResponse<FraudAnalysisResponse>>() {
+            })
+            .returnResult()
+            .getResponseBody();
+    }
+
+    private record TransactionPayload(double amount, EOrigin origin) {
+    }
+}
