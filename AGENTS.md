@@ -1,57 +1,57 @@
 # AGENTS.md
 
-API REST de detecção de fraude bancária (estudo de IA): Java 25, Spring Boot, Weka (J48), PostgreSQL, Flyway, Maven Wrapper.
+Bank fraud detection REST API (AI study project): Java 25, Spring Boot, Weka (J48), PostgreSQL, Flyway, Maven Wrapper.
 
-## Rodar
+## Running
 
-Pré-requisitos: JDK 25 e Docker.
+Prerequisites: JDK 25 and Docker.
 
 ```sh
-cp -n .env.example .env   # não sobrescreve um .env existente
+cp -n .env.example .env   # does not overwrite an existing .env
 docker compose up -d --wait
 ./mvnw spring-boot:run
 ```
 
 - Swagger: http://localhost:8080/swagger-ui.html
-- Saúde e métricas: `/actuator/health`, `/actuator/metrics`
-- Testes: `./mvnw test` (o `AppTest` precisa do banco no ar)
-- Vulnerabilidades: `NVD_API_KEY=<chave> ./mvnw verify -Psecurity`
+- Health and metrics: `/actuator/health`, `/actuator/metrics`
+- Tests: `./mvnw test` (`AppTest` needs the database running)
+- Vulnerabilities: `NVD_API_KEY=<key> ./mvnw verify -Psecurity`
 
-## Arquitetura (`com.ai.ml.weka.fraud`)
+## Architecture (`com.ai.ml.weka.fraud`)
 
-- `domain`: modelos e exceções em Java puro; `model` tem os subpacotes `analysis`, `paging` e `training`.
-- `application`: serviços e portas (`port`); não depende de `infrastructure`.
-- `infrastructure`: Weka, JPA, configuração, monitoramento; implementa as portas.
-- `presentation.rest`: `controller` (endpoints), `request` e `response` (DTOs), `exception` (tratamento de erros).
+- `domain`: models and exceptions in plain Java; `model` has the `analysis`, `paging` and `training` subpackages.
+- `application`: services and ports (`port`); does not depend on `infrastructure`.
+- `infrastructure`: Weka, JPA, configuration, monitoring; implements the ports.
+- `presentation.rest`: `controller` (endpoints), `request` and `response` (DTOs), `exception` (error handling).
 
-## Convenções
+## Conventions
 
-- Clean Code, SOLID e Clean Architecture.
-- Código, mensagens e OpenAPI em inglês.
-- Portas com prefixo `I`; injeção por construtor com `private final`.
-- Enums com prefixo `E` no nome do tipo (`EOrigin`, `EFraudLabel`); campos e variáveis não levam o prefixo (`origin`).
-- Dados de treino (fictícios) em `src/main/resources/data`, com as colunas `amount`, `origin` e `isFraud`; `transactions.arff` e `transactions.csv` têm os mesmos exemplos, altere os dois juntos.
-- A fonte é escolhida em `fraud.model.training-source`: `arff` (padrão, `ArffTrainingDataProvider`) ou `csv` (`CsvTrainingDataProvider`); o `fraud.model.training-data` troca o arquivo da fonte ativa.
-- Leitura e validação dos datasets ficam no `WekaTrainingDataReader`; cada provider só escolhe o `Loader` do Weka.
-- `record` para domínio e DTOs; invariantes no construtor compacto.
-- Robustez do treino: linha inválida no dataset é ignorada com `warn`; coluna ausente, `amount` não numérico ou falta de uma das classes (fraude e legítima) recusam o treino.
-- O `WekaFraudDetector` treina uma cópia do classificador e só a publica se der certo; um retreino com falha mantém o modelo anterior.
-- Treino em background pelo `ModelTrainingService` (usa um `Executor`), tanto na subida (`ModelTrainingRunner`) quanto pelo endpoint; um treino por vez.
-- `POST /api/v1/fraud/model/training` responde 202 (ou 409 se já houver treino); `GET` no mesmo caminho devolve o estado da última tentativa (`ETrainingStatus`: `NOT_TRAINED`, `TRAINING`, `READY`, `FAILED`). Sem autenticação.
-- Falha no treino não derruba a aplicação; sem modelo anterior, a saúde fica `OUT_OF_SERVICE` e as previsões respondem 503; não há nova tentativa automática.
-- Viram 503: `ModelNotReadyException` e banco indisponível (`DataAccessResourceFailureException`, `CannotCreateTransactionException`, `JpaSystemException` com conexão perdida); `IllegalStateException` é erro inesperado (500).
-- `GET /api/v1/fraud/analyses` é paginado e devolve `PagedResponse`: `page` (a partir de 1), `size` (padrão 20, máximo 100) e `sort` (`analyzedAt` ou `amount`, com `,asc` ou `,desc`; sem direção é `asc`; padrão `analyzedAt,desc`), com desempate por `id`.
-- Filtros opcionais e combináveis: `origin`, `isFraud`, `minAmount`, `maxAmount`, `from` e `to` (instantes ISO-8601); os limites são inclusivos.
-- Parâmetro inválido ou intervalo invertido responde 400; `GET /api/v1/fraud/analyses/{id}` responde 404 (`AnalysisNotFoundException`) se não existir.
-- As análises são só de leitura pela API: sem atualização nem exclusão.
-- Filtro novo entra no `FraudAnalysisFilter`, no `AnalysisSearchRequest` e no mapa do `FraudAnalysisSpecifications`; prefira `Map` a cadeias de `if`.
-- Falha ao salvar o histórico não derruba a previsão: registra `error` e conta em `fraud.analyses.save.failures`.
-- Espera por conexão com o banco limitada a 2 s (`spring.datasource.hikari.connection-timeout`); o banco continua obrigatório para subir (Flyway).
-- Entidades JPA separadas do domínio (`fromDomain`, `toDomain`).
-- Logs SLF4J com `{}`, sem segredos.
-- Erros como `ProblemDetail` no `ApiExceptionHandler`; 5xx sem detalhes internos.
-- Endpoints sob `/api/v1`, com anotações OpenAPI.
-- Esquema muda só por migração Flyway nova (`db/migration/V<n>__descricao.sql`); não edite as aplicadas.
-- Testes com JUnit 5, AssertJ e Mockito; unitários sem contexto Spring; controllers com `standaloneSetup`; mesmo pacote da classe testada.
-- Versões ficam a cargo do Spring Boot; as fixadas por CVE têm comentário no `pom.xml`.
-- Nunca versionar o `.env`.
+- Clean Code, SOLID and Clean Architecture.
+- Code, messages and OpenAPI in English.
+- Ports are prefixed with `I`; constructor injection with `private final`.
+- Enum type names are prefixed with `E` (`EOrigin`, `EFraudLabel`); fields and variables do not take the prefix (`origin`).
+- Training data (fictitious) lives in `src/main/resources/data`, with the columns `amount`, `origin` and `isFraud`; `transactions.arff` and `transactions.csv` hold the same examples, change both together.
+- The source is chosen with `fraud.model.training-source`: `arff` (default, `ArffTrainingDataProvider`) or `csv` (`CsvTrainingDataProvider`); `fraud.model.training-data` replaces the file of the active source.
+- Dataset reading and validation belong to `WekaTrainingDataReader`; each provider only chooses the Weka `Loader`.
+- `record` for domain and DTOs; invariants in the compact constructor.
+- Training robustness: an invalid dataset row is skipped with a `warn`; a missing column, a non-numeric `amount` or the absence of one of the classes (fraud and legitimate) rejects the training.
+- `WekaFraudDetector` trains a copy of the classifier and publishes it only on success; a failed retraining keeps the previous model.
+- Training runs in the background through `ModelTrainingService` (uses an `Executor`), both at startup (`ModelTrainingRunner`) and from the endpoint; one training at a time.
+- `POST /api/v1/fraud/model/training` answers 202 (or 409 if a training is already running); `GET` on the same path returns the state of the last attempt (`ETrainingStatus`: `NOT_TRAINED`, `TRAINING`, `READY`, `FAILED`). No authentication.
+- A training failure does not bring the application down; without a previous model, health is `OUT_OF_SERVICE` and predictions answer 503; there is no automatic retry.
+- These become 503: `ModelNotReadyException` and an unavailable database (`DataAccessResourceFailureException`, `CannotCreateTransactionException`, `JpaSystemException` with a lost connection); `IllegalStateException` is an unexpected error (500).
+- `GET /api/v1/fraud/analyses` is paginated and returns `PagedResponse`: `page` (starting at 1), `size` (default 20, maximum 100) and `sort` (`analyzedAt` or `amount`, with `,asc` or `,desc`; no direction means `asc`; default `analyzedAt,desc`), with `id` as the tiebreaker.
+- Optional, combinable filters: `origin`, `isFraud`, `minAmount`, `maxAmount`, `from` and `to` (ISO-8601 instants); bounds are inclusive.
+- An invalid parameter or an inverted range answers 400; `GET /api/v1/fraud/analyses/{id}` answers 404 (`AnalysisNotFoundException`) if it does not exist.
+- Analyses are read-only through the API: no update or delete.
+- A new filter goes into `FraudAnalysisFilter`, `AnalysisSearchRequest` and the criteria list of `FraudAnalysisSpecifications`; prefer a `Map` or a dynamically traversed list over `if` chains.
+- A failure to save the history does not fail the prediction: it logs an `error` and counts in `fraud.analyses.save.failures`.
+- Waiting for a database connection is limited to 2 s (`spring.datasource.hikari.connection-timeout`); the database is still required at startup (Flyway).
+- JPA entities are separate from the domain (`fromDomain`, `toDomain`).
+- SLF4J logs with `{}`, no secrets.
+- Errors are returned as `ProblemDetail` by `ApiExceptionHandler`; 5xx responses carry no internal details.
+- Endpoints live under `/api/v1`, with OpenAPI annotations.
+- The schema changes only through a new Flyway migration (`db/migration/V<n>__description.sql`); do not edit applied ones.
+- Tests use JUnit 5, AssertJ and Mockito; unit tests without a Spring context; controllers with `standaloneSetup`; same package as the class under test.
+- Versions are managed by Spring Boot; the ones pinned because of a CVE have a comment in `pom.xml`.
+- Never commit `.env`.
