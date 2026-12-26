@@ -17,8 +17,8 @@ import java.util.Optional;
 @Repository
 public class JpaFraudAnalysisRepository implements IFraudAnalysisRepository {
     private static final Map<EAnalysisSortField, String> SORT_ATTRIBUTES = Map.of(
-        EAnalysisSortField.ANALYZED_AT, "analyzedAt",
-        EAnalysisSortField.AMOUNT, "amount");
+        EAnalysisSortField.ANALYZED_AT, EAnalysisAttribute.ANALYZED_AT.getLabel(),
+        EAnalysisSortField.AMOUNT, EAnalysisAttribute.AMOUNT.getLabel());
 
     private static final Map<Boolean, Sort.Direction> SORT_DIRECTIONS = Map.of(
         true, Sort.Direction.ASC,
@@ -57,7 +57,7 @@ public class JpaFraudAnalysisRepository implements IFraudAnalysisRepository {
 
     private static PageRequest toPageable(PageQuery pageQuery) {
         Sort.Direction direction = SORT_DIRECTIONS.getOrDefault(pageQuery.ascending(), Sort.Direction.ASC);
-        Sort sort = Sort.by(direction, SORT_ATTRIBUTES.get(pageQuery.analysisSortField()), "id");
+        Sort sort = Sort.by(direction, SORT_ATTRIBUTES.get(pageQuery.analysisSortField()), EAnalysisAttribute.ID.getLabel());
 
         return PageRequest.of(pageQuery.page() - 1, pageQuery.size(), sort);
     }
