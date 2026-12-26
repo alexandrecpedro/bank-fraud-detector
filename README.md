@@ -22,58 +22,47 @@ Java 25 · Spring Boot 4 · Weka · PostgreSQL 18 · Flyway · springdoc-openapi
 Hexagonal (ports and adapters): the application core depends only on interfaces, so Weka and JPA can be replaced without touching the use cases.
 
 ```mermaid
-flowchart LR
+flowchart TB
     client([HTTP client])
 
     subgraph driving["Driving adapters"]
-        fraudApi["BankFraudDetectionController"]
-        trainingApi["ModelTrainingController"]
-        evaluationApi["ModelEvaluationController"]
-        runner["ModelTrainingRunner<br/>(on startup)"]
+        rest["REST API"]
+        runner["Startup<br/>training"]
     end
 
     subgraph core["Application core"]
-        analysisService["FraudAnalysisService"]
-        trainingService["ModelTrainingService"]
-        detectorPort{{"IFraudDetector"}}
-        repositoryPort{{"IFraudAnalysisRepository"}}
-        evaluatorPort{{"IModelEvaluator"}}
-        dataPort{{"ITrainingDataProvider"}}
-        domain["Domain<br/>models and exceptions"]
+        services["Services"]
+        repositoryPort{{"Repository<br/>port"}}
+        detectorPort{{"Detector<br/>port"}}
+        evaluatorPort{{"Evaluator<br/>port"}}
     end
 
     subgraph driven["Driven adapters"]
-        detector["WekaFraudDetector"]
-        evaluator["WekaModelEvaluator"]
-        repository["JpaFraudAnalysisRepository"]
-        providers["ARFF / CSV providers"]
+        jpa["JPA"]
+        weka["Weka J48"]
     end
 
     database[(PostgreSQL)]
-    datasets[/Training datasets/]
+    datasets[/"ARFF / CSV"/]
 
-    client --> fraudApi & trainingApi & evaluationApi
-    fraudApi --> analysisService
-    trainingApi --> trainingService
-    runner --> trainingService
-    evaluationApi --> evaluatorPort
-
-    analysisService --> detectorPort
-    analysisService --> repositoryPort
-    trainingService --> detectorPort
-
-    detector -. implements .-> detectorPort
-    evaluator -. implements .-> evaluatorPort
-    repository -. implements .-> repositoryPort
-    providers -. implements .-> dataPort
-
-    detector --> dataPort
-    evaluator --> dataPort
-    repository --> database
-    providers --> datasets
+    client --> rest
+    rest & runner --> services
+    rest --> evaluatorPort
+    services --> repositoryPort & detectorPort
+    repositoryPort -.-> jpa
+    detectorPort & evaluatorPort -.-> weka
+    jpa --> database
+    weka --> datasets
 ```
 
-Solid arrows are calls; dotted arrows show which adapter implements each port (hexagons). Dependencies point inwards: the core knows nothing about HTTP, Weka or JPA. The domain is plain Java, shared by every layer.
+Solid arrows are calls; dotted arrows go from each port (hexagon) to the adapter that implements it. Source code dependencies point inwards: the core knows nothing about HTTP, Weka or JPA. The domain is plain Java, shared by every layer.
+
+| Port | Adapter | Used by |
+|---|---|---|
+| `IFraudDetector` | `WekaFraudDetector` | `FraudAnalysisService`, `ModelTrainingService` |
+| `IFraudAnalysisRepository` | `JpaFraudAnalysisRepository` | `FraudAnalysisService` |
+| `IModelEvaluator` | `WekaModelEvaluator` | `ModelEvaluationController` |
+| `ITrainingDataProvider` | `ArffTrainingDataProvider`, `CsvTrainingDataProvider` | Weka adapters |
 
 ## Getting started
 
