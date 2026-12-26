@@ -3,6 +3,7 @@ package com.ai.ml.weka.fraud.infrastructure.data;
 import com.ai.ml.weka.fraud.domain.model.EOrigin;
 import com.ai.ml.weka.fraud.domain.model.training.TrainingExample;
 import com.ai.ml.weka.fraud.domain.model.Transaction;
+import com.ai.ml.weka.fraud.infrastructure.weka.EDatasetAttribute;
 import com.ai.ml.weka.fraud.infrastructure.weka.EFraudLabel;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -27,9 +28,9 @@ public class WekaTrainingDataReader {
     public List<TrainingExample> read(Resource resource, Loader loader) {
         log.info("Loading data from file {}", resource.getFilename());
         Instances dataset = load(resource, loader);
-        Attribute amount = numericAttribute(dataset, "amount");
-        Attribute origin = attribute(dataset, "origin");
-        Attribute isFraud = attribute(dataset, "isFraud");
+        Attribute amount = numericAttribute(dataset, EDatasetAttribute.AMOUNT.getLabel());
+        Attribute origin = attribute(dataset, EDatasetAttribute.ORIGIN.getLabel());
+        Attribute isFraud = attribute(dataset, EDatasetAttribute.IS_FRAUD.getLabel());
 
         List<TrainingExample> trainingExamples = IntStream.range(0, dataset.numInstances())
             .mapToObj(index -> parseRow(dataset.instance(index), index + 1, amount, origin, isFraud))
