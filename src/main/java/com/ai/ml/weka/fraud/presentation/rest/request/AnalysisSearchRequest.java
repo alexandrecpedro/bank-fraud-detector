@@ -39,14 +39,28 @@ public record AnalysisSearchRequest(
         message = "sort must be analyzedAt or amount, optionally followed by ,asc or ,desc")
     String sort
 ) {
+    private static final String BY_ANALYZED_AT = "analyzedAt";
+    private static final String BY_AMOUNT = "amount";
+    private static final String ASC = "asc";
+    private static final String DESC = "desc";
+    private static final String SEPARATOR = ",";
+    private static final String DESC_SUFFIX = SEPARATOR + DESC;
+
+    private static final String DEFAULT_SORT = BY_ANALYZED_AT + DESC_SUFFIX;
+    private static final String SORT_EXAMPLE = BY_AMOUNT + SEPARATOR + ASC;
+    private static final String SORT_REGEXP =
+        "(" + BY_ANALYZED_AT + "|" + BY_AMOUNT + ")(" + SEPARATOR + "(" + ASC + "|" + DESC + "))?";
+    private static final String SORT_MESSAGE = "sort must be " + BY_ANALYZED_AT + " or " + BY_AMOUNT
+        + ", optionally followed by " + SEPARATOR + ASC + " or " + DESC_SUFFIX;
+
     private static final Map<String, EAnalysisSortField> SORT_FIELDS = Map.of(
-        "analyzedAt", EAnalysisSortField.ANALYZED_AT,
-        "amount", EAnalysisSortField.AMOUNT);
+        BY_ANALYZED_AT, EAnalysisSortField.ANALYZED_AT,
+        BY_AMOUNT, EAnalysisSortField.AMOUNT);
 
     public AnalysisSearchRequest {
         page = Objects.requireNonNullElse(page, 1);
         size = Objects.requireNonNullElse(size, 20);
-        sort = Objects.requireNonNullElse(sort, "analyzedAt,desc");
+        sort = Objects.requireNonNullElse(sort, DEFAULT_SORT);
     }
 
     public FraudAnalysisFilter toFilter() {
@@ -54,7 +68,7 @@ public record AnalysisSearchRequest(
     }
 
     public PageQuery toPageQuery() {
-        String field = sort.split(",")[0];
-        return new PageQuery(page, size, SORT_FIELDS.get(field), !sort.endsWith(",desc"));
+        String field = sort.split(SEPARATOR)[0];
+        return new PageQuery(page, size, SORT_FIELDS.get(field), !sort.endsWith(DESC_SUFFIX));
     }
 }
