@@ -2,6 +2,7 @@ package com.ai.ml.weka.fraud.presentation.rest.controller;
 
 import com.ai.ml.weka.fraud.application.service.FraudAnalysisService;
 import com.ai.ml.weka.fraud.domain.model.Transaction;
+import com.ai.ml.weka.fraud.domain.model.analysis.FraudVerdict;
 import com.ai.ml.weka.fraud.presentation.rest.request.AnalysisSearchRequest;
 import com.ai.ml.weka.fraud.presentation.rest.request.TransactionRequest;
 import com.ai.ml.weka.fraud.presentation.rest.response.FraudAnalysisResponse;
@@ -55,13 +56,9 @@ public class BankFraudDetectionController {
     ) {
         log.info("Starting inference...");
         Transaction transaction = request.toTransaction();
-        boolean isFraud = this.fraudAnalysisService.analyze(transaction);
-        log.debug("Prediction response ready: fraud={}", isFraud);
-        return new FraudPredictionResponse(
-                transaction.amount(),
-                transaction.origin(),
-                isFraud
-        );
+        FraudVerdict fraudVerdict = this.fraudAnalysisService.analyze(transaction);
+        log.debug("Prediction response ready: fraud={}", fraudVerdict.isFraud());
+        return FraudPredictionResponse.from(transaction, fraudVerdict);
     }
 
     @Operation(summary = "Search the stored analyses")

@@ -1,20 +1,24 @@
 package com.ai.ml.weka.fraud.application.service;
 
+import com.ai.ml.weka.fraud.application.port.IFraudAnalysisRepository;
 import com.ai.ml.weka.fraud.application.port.IFraudDetector;
 import com.ai.ml.weka.fraud.domain.exception.AnalysisNotFoundException;
+import com.ai.ml.weka.fraud.domain.exception.ModelNotReadyException;
 import com.ai.ml.weka.fraud.domain.model.Transaction;
-import com.ai.ml.weka.fraud.domain.model.analysis.EAnalysisSortField;
-import com.ai.ml.weka.fraud.domain.model.analysis.FraudAnalysisFilter;
+import com.ai.ml.weka.fraud.domain.model.analysis.*;
 import com.ai.ml.weka.fraud.domain.model.paging.PageQuery;
 import com.ai.ml.weka.fraud.domain.model.paging.PagedResult;
+import com.ai.ml.weka.fraud.domain.rule.IFraudRule;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
-import com.ai.ml.weka.fraud.application.port.IFraudAnalysisRepository;
-import com.ai.ml.weka.fraud.domain.model.analysis.FraudAnalysis;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 import static com.ai.ml.weka.fraud.domain.model.EOrigin.INTERNATIONAL;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -29,14 +33,19 @@ public class FraudAnalysisServiceTest {
     private final IFraudDetector fraudDetector = mock(IFraudDetector.class);
     private final SimpleMeterRegistry simpleMeterRegistry = new SimpleMeterRegistry();
     private final IFraudAnalysisRepository analysisRepository = mock(IFraudAnalysisRepository.class);
-    private final FraudAnalysisService fraudAnalysisService = new FraudAnalysisService(fraudDetector, simpleMeterRegistry, analysisRepository);
+    private final IFraudRule fraudRule = mock(IFraudRule.class);
+    private final FraudAnalysisService fraudAnalysisService = new FraudAnalysisService(
+        this.fraudDetector, this.simpleMeterRegistry, this.analysisRepository, List.of(this.fraudRule));
 
     @Test
     void returnsDetectorResultAndRecordsMetrics() {
         Transaction transaction = new Transaction(5000, INTERNATIONAL);
         when(this.fraudDetector.detectFraud(transaction)).thenReturn(true);
-        boolean isFraud = this.fraudAnalysisService.analyze(transaction);
-        assertThat(isFraud).isTrue();
+
+        FraudVerdict verdict = this.fraudAnalysisService.analyze(transaction);
+
+        assertThat(verdict.isFraud()).isTrue();
+        assertThat(verdict.reasons()).containsExactly(EFraudReason.MODEL);
         verify(this.analysisRepository).save(any(FraudAnalysis.class));
         assertThat(this.simpleMeterRegistry.timer("fraud.inference").count()).isEqualTo(1);
         assertThat(this.simpleMeterRegistry.counter("fraud.predictions", "fraud", "true").count()).isEqualTo(1);
@@ -49,9 +58,9 @@ public class FraudAnalysisServiceTest {
         doThrow(new IllegalStateException("Database is down!"))
             .when(this.analysisRepository).save(any(FraudAnalysis.class));
 
-        boolean isFraud = this.fraudAnalysisService.analyze(transaction);
+        FraudVerdict verdict = this.fraudAnalysisService.analyze(transaction);
 
-        assertThat(isFraud).isTrue();
+        assertThat(verdict.isFraud()).isTrue();
         assertThat(this.simpleMeterRegistry.counter("fraud.analyses.save.failures").count()).isEqualTo(1);
     }
 
@@ -79,5 +88,40 @@ public class FraudAnalysisServiceTest {
         assertThatThrownBy(() -> this.fraudAnalysisService.findAnalysisById(99L))
             .isInstanceOf(AnalysisNotFoundException.class)
             .hasMessage("Analysis not found: 99");
+    }
+
+    static Stream<Arguments> modelAndRuleResults() {
+        return Stream.of(
+            Arguments.of(false, false, List.of()),
+            Arguments.of(true, false, List.of(EFraudReason.MODEL)),
+            Arguments.of(false, true, List.of(EFraudReason.AMOUNT_ABOVE_LIMIT)),
+            Arguments.of(true, true, List.of(EFraudReason.MODEL, EFraudReason.AMOUNT_ABOVE_LIMIT))
+        );
+    }
+
+    @ParameterizedTest
+    @MethodSource("modelAndRuleResults")
+    void explainsWhyTheTransactionIsFraud(boolean modelResult, boolean ruleResult, List<EFraudReason> expectedReasons) {
+        Transaction transaction = new Transaction(5000, INTERNATIONAL);
+        when(this.fraudDetector.detectFraud(transaction)).thenReturn(modelResult);
+        when(this.fraudRule.matches(transaction)).thenReturn(ruleResult);
+        when(this.fraudRule.reason()).thenReturn(EFraudReason.AMOUNT_ABOVE_LIMIT);
+
+        FraudVerdict verdict = this.fraudAnalysisService.analyze(transaction);
+
+        assertThat(verdict.reasons()).isEqualTo(expectedReasons);
+        assertThat(verdict.isFraud()).isEqualTo(!expectedReasons.isEmpty());
+    }
+
+    @Test
+    void doesNotAnswerFromRulesAloneWhileTheModelIsNotReady() {
+        Transaction transaction = new Transaction(5000, INTERNATIONAL);
+        when(this.fraudDetector.detectFraud(transaction))
+            .thenThrow(new ModelNotReadyException("Model not ready!"));
+        when(this.fraudRule.matches(transaction)).thenReturn(true);
+
+        assertThatThrownBy(() -> this.fraudAnalysisService.analyze(transaction))
+            .isInstanceOf(ModelNotReadyException.class);
+        verifyNoInteractions(this.analysisRepository);
     }
 }

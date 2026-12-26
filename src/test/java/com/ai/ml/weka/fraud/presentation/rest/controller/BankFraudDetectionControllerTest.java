@@ -6,7 +6,9 @@ import com.ai.ml.weka.fraud.domain.exception.FraudDetectionException;
 import com.ai.ml.weka.fraud.domain.exception.ModelNotReadyException;
 import com.ai.ml.weka.fraud.domain.model.EOrigin;
 import com.ai.ml.weka.fraud.domain.model.Transaction;
+import com.ai.ml.weka.fraud.domain.model.analysis.EFraudReason;
 import com.ai.ml.weka.fraud.domain.model.analysis.FraudAnalysis;
+import com.ai.ml.weka.fraud.domain.model.analysis.FraudVerdict;
 import com.ai.ml.weka.fraud.domain.model.paging.PagedResult;
 import com.ai.ml.weka.fraud.presentation.rest.exception.ApiExceptionHandler;
 import org.junit.jupiter.api.Test;
@@ -27,6 +29,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.stream.Stream;
 
+import static org.hamcrest.Matchers.equalTo;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -50,15 +53,26 @@ public class BankFraudDetectionControllerTest {
             .setControllerAdvice(new ApiExceptionHandler())
             .build();
 
-    @Test
-    void returnsPrediction() throws Exception {
-        when(analysisService.analyze(any())).thenReturn(true);
+    @ParameterizedTest
+    @MethodSource("verdicts")
+    void returnsPrediction(List<EFraudReason> reasons, boolean isFraud) throws Exception {
+        when(analysisService.analyze(any())).thenReturn(new FraudVerdict(reasons));
+
         mockMvc.perform(post(PREDICTIONS)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(PAYLOAD))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.isFraud").value(true));
+                .andExpect(jsonPath("$.isFraud").value(isFraud))
+            .andExpect(jsonPath("$.reasons", equalTo(reasons.stream().map(Enum::name).toList())));
     }
+
+    private static Stream<Arguments> verdicts() {
+        return Stream.of(
+            Arguments.of(List.of(), false),
+            Arguments.of(List.of(EFraudReason.MODEL), true),
+            Arguments.of(List.of(EFraudReason.MODEL, EFraudReason.AMOUNT_ABOVE_LIMIT), true));
+    }
+
     @Test
     void returnsAPageOfAnalyses() throws Exception {
         when(analysisService.findAnalyses(any(), any()))
