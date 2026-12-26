@@ -23,11 +23,57 @@ Hexagonal (ports and adapters): the application core depends only on interfaces,
 
 ```mermaid
 flowchart LR
-    REST[presentation.rest] --> APP[application<br/>services and ports]
-    INFRA[infrastructure<br/>Weka, JPA, config] -- implements ports --> APP
-    APP --> DOMAIN[domain]
-    INFRA --> DB[(PostgreSQL)]
+    client([HTTP client])
+
+    subgraph driving["Driving adapters"]
+        fraudApi["BankFraudDetectionController"]
+        trainingApi["ModelTrainingController"]
+        evaluationApi["ModelEvaluationController"]
+        runner["ModelTrainingRunner<br/>(on startup)"]
+    end
+
+    subgraph core["Application core"]
+        analysisService["FraudAnalysisService"]
+        trainingService["ModelTrainingService"]
+        detectorPort{{"IFraudDetector"}}
+        repositoryPort{{"IFraudAnalysisRepository"}}
+        evaluatorPort{{"IModelEvaluator"}}
+        dataPort{{"ITrainingDataProvider"}}
+        domain["Domain<br/>models and exceptions"]
+    end
+
+    subgraph driven["Driven adapters"]
+        detector["WekaFraudDetector"]
+        evaluator["WekaModelEvaluator"]
+        repository["JpaFraudAnalysisRepository"]
+        providers["ARFF / CSV providers"]
+    end
+
+    database[(PostgreSQL)]
+    datasets[/Training datasets/]
+
+    client --> fraudApi & trainingApi & evaluationApi
+    fraudApi --> analysisService
+    trainingApi --> trainingService
+    runner --> trainingService
+    evaluationApi --> evaluatorPort
+
+    analysisService --> detectorPort
+    analysisService --> repositoryPort
+    trainingService --> detectorPort
+
+    detector -. implements .-> detectorPort
+    evaluator -. implements .-> evaluatorPort
+    repository -. implements .-> repositoryPort
+    providers -. implements .-> dataPort
+
+    detector --> dataPort
+    evaluator --> dataPort
+    repository --> database
+    providers --> datasets
 ```
+
+Solid arrows are calls; dotted arrows show which adapter implements each port (hexagons). Dependencies point inwards: the core knows nothing about HTTP, Weka or JPA. The domain is plain Java, shared by every layer.
 
 ## Getting started
 
