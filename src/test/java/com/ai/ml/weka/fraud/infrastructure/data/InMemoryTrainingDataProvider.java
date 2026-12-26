@@ -3,14 +3,12 @@ package com.ai.ml.weka.fraud.infrastructure.data;
 import com.ai.ml.weka.fraud.application.port.ITrainingDataProvider;
 import com.ai.ml.weka.fraud.domain.model.EOrigin;
 import com.ai.ml.weka.fraud.domain.model.training.TrainingExample;
-//import org.springframework.stereotype.Component;
 
 import java.util.List;
 
 import static com.ai.ml.weka.fraud.domain.model.EOrigin.DOMESTIC;
 import static com.ai.ml.weka.fraud.domain.model.EOrigin.INTERNATIONAL;
 
-//@Component
 public class InMemoryTrainingDataProvider implements ITrainingDataProvider {
     @Override
     public List<TrainingExample> getExamples() {
