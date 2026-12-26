@@ -11,6 +11,7 @@ import org.springframework.stereotype.Component;
 
 import weka.classifiers.Classifier;
 import weka.classifiers.Evaluation;
+import weka.classifiers.rules.ZeroR;
 import weka.core.Instances;
 
 import java.util.Random;
@@ -41,26 +42,35 @@ public class WekaModelEvaluator implements IModelEvaluator {
             int folds = Math.min(MAX_FOLDS, dataset.numInstances());
             int fraudClass = this.wekaTransactionMapper.fraudClassIndex();
 
-            Evaluation evaluation = new Evaluation(dataset);
-            // Weka trains a copy of the classifier on each fold
-            evaluation.crossValidateModel(this.classifier, dataset, folds, new Random(RANDOM_SEED));
+            Evaluation evaluation = crossValidate(this.classifier, dataset, folds);
+            // ZeroR always answers the most frequent class: the minimum the model has to beat
+            Evaluation baseline = crossValidate(new ZeroR(), dataset, folds);
 
-            log.info("Model evaluated: folds={} accuracy={}%", folds, evaluation.pctCorrect());
+            log.info("Model evaluated: folds={} accuracy={}% baselineAccuracy={}%",
+                folds, evaluation.pctCorrect(), baseline.pctCorrect());
 
             return new ModelEvaluation(
-                    dataset.numInstances(),
-                    folds,
-                    finiteOrNull(evaluation.pctCorrect() / 100),
-                    finiteOrNull(evaluation.precision(fraudClass)),
-                    finiteOrNull(evaluation.recall(fraudClass)),
-                    finiteOrNull(evaluation.fMeasure(fraudClass)),
-                    (int) evaluation.numTruePositives(fraudClass),
-                    (int) evaluation.numFalsePositives(fraudClass),
-                    (int) evaluation.numTrueNegatives(fraudClass),
-                    (int) evaluation.numFalseNegatives(fraudClass));
+                dataset.numInstances(),
+                folds,
+                finiteOrNull(evaluation.pctCorrect() / 100),
+                finiteOrNull(baseline.pctCorrect() / 100),
+                finiteOrNull(evaluation.precision(fraudClass)),
+                finiteOrNull(evaluation.recall(fraudClass)),
+                finiteOrNull(evaluation.fMeasure(fraudClass)),
+                (int) evaluation.numTruePositives(fraudClass),
+                (int) evaluation.numFalsePositives(fraudClass),
+                (int) evaluation.numTrueNegatives(fraudClass),
+                (int) evaluation.numFalseNegatives(fraudClass));
         } catch (Exception ex) {
             throw new FraudDetectionException("The model could not be evaluated!", ex);
         }
+    }
+
+    // Weka trains a copy of the classifier on each fold
+    private static Evaluation crossValidate(Classifier classifier, Instances dataset, int folds) throws Exception {
+        Evaluation evaluation = new Evaluation(dataset);
+        evaluation.crossValidateModel(classifier, dataset, folds, new Random(RANDOM_SEED));
+        return evaluation;
     }
 
     private static Double finiteOrNull(double value) {
