@@ -12,7 +12,7 @@ Assessment from 2026-12-24.
 
 ## Where to start
 
-1. Return a fraud probability and choose the decision threshold from precision and recall.
+1. Get much more data, then choose the decision threshold from precision and recall.
 
 ## 1. Data and model (high priority)
 
@@ -21,7 +21,8 @@ Assessment from 2026-12-24.
 - [ ] **Test set:** the evaluation uses cross-validation, so each row is classified by a model that did not see it. A separate test set would have about 8 rows today, each error worth 12.5 points; set one aside once there is much more data.
 - [ ] **Metrics:** fraud is usually rare; prioritize precision, recall and the area under the precision-recall curve over accuracy.
 - [ ] **Attributes:** besides amount and origin, consider time of day, transaction frequency, country and merchant type.
-- [ ] **Score:** use `distributionForInstance` to return a probability and define the decision threshold.
+- [x] **Score:** predictions return the probability from `distributionForInstance`, and `fraud.model.threshold` (default 0.5) sets the decision.
+- [ ] **Threshold choice:** 0.5 was not derived from the data, and the evaluation does not apply the configured threshold. With 28 rows the probabilities are too coarse to tune it.
 
 Today the tree uses amount and origin: up to 850 is legitimate; above it, domestic transactions are fraud and international ones only above 3000.
 

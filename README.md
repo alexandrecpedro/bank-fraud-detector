@@ -9,6 +9,7 @@ REST API that classifies bank transactions as fraudulent or legitimate using a W
 ## Features
 
 - Real-time classification of a transaction by amount and origin
+- Fraud probability for every prediction, with a configurable decision threshold
 - Fraud rules (amount limit and card testing), with the reasons of every verdict
 - Analysis history with filters, pagination and sorting
 - Background model training; a failed retraining keeps the previous model
@@ -115,14 +116,16 @@ curl -X POST http://localhost:8080/api/v1/fraud/predictions \
 ```
 
 ```json
-{"amount": 5000.00, "origin": "INTERNATIONAL", "isFraud": true, "reasons": ["MODEL"]}
+{"amount": 5000.00, "origin": "INTERNATIONAL", "isFraud": true, "reasons": ["MODEL"], "fraudProbability": 1.0}
 ```
 
 A transaction is fraud when the model or any rule says so. `reasons` is empty for a legitimate one.
 
+`fraudProbability` (0 to 1) is the estimate of the model alone, so a transaction flagged only by a rule can have a low value. It is not stored in the history.
+
 | Reason | Meaning |
 |---|---|
-| `MODEL` | The J48 tree classified it as fraud |
+| `MODEL` | The fraud probability of the J48 tree reached the threshold |
 | `AMOUNT_ABOVE_LIMIT` | The amount exceeds the limit of its origin |
 | `CARD_TESTING` | The amount is very small, typical of a test of a stolen card |
 
@@ -148,6 +151,7 @@ curl 'http://localhost:8080/api/v1/fraud/analyses?isFraud=true&minAmount=1000&so
 |---|---|---|
 | `fraud.model.training-source` | `arff` | `arff` or `csv` |
 | `fraud.model.training-data` | bundled file | Replaces the dataset of the active source |
+| `fraud.model.threshold` | `0.5` | The model flags fraud from this probability on; above 0, up to 1 |
 | `fraud.rules.amount-limits.international` | `10000` | Amounts above it are fraud |
 | `fraud.rules.amount-limits.domestic` | `20000` | Amounts above it are fraud |
 | `fraud.rules.card-testing-max-amount` | `1` | Amounts up to it are flagged as card testing |
@@ -176,7 +180,7 @@ NVD_API_KEY=<key> ./mvnw verify -Psecurity
 
 - [x] Baseline comparison in the model evaluation
 - [ ] Larger dataset and a separate test set
-- [ ] Fraud probability score with a configurable threshold
+- [x] Fraud probability score with a configurable threshold
 - [x] End-to-end tests with Testcontainers
 - [x] CI pipeline with coverage report
 - [ ] PDF report of metrics and history

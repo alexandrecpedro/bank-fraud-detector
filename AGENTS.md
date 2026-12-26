@@ -37,6 +37,7 @@ docker compose up -d --wait
 - File data is imported into the database before training: the file providers implement `ITrainingDataSource`, and `TrainingDatasetService` implements `ITrainingDataProvider`.
 - A dataset is identified by the checksum of its examples and imported only when it is absent; changed content creates a new dataset and the old ones are kept as history.
 - Training reads the stored examples ordered by `id` (their order matters to J48).
+- The model says fraud when its probability reaches `fraud.model.threshold` (`FraudThreshold`, above 0 up to 1, default 0.5); responses return it as `fraudProbability`, which is not persisted. The model evaluation does not apply the threshold.
 - A prediction is fraud when the model or any `IFraudRule` says so; `reasons` lists all of them (`EFraudReason`, names are part of the API contract) and is not persisted.
 - A new fraud rule is a new `EFraudReason` value, a class implementing `IFraudRule` and a bean in `FraudRulesConfig`; settings live under `fraud.rules.*`.
 - `record` for domain and DTOs; invariants in the compact constructor.
