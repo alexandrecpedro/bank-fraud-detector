@@ -15,12 +15,12 @@ import java.util.List;
 
 @Component
 public class WekaTransactionMapper {
-    private final Attribute amountAttribute = new Attribute("amount");
-    private final Attribute originAttribute = new Attribute("origin",
+    private final Attribute amountAttribute = new Attribute(EDatasetAttribute.AMOUNT.getLabel());
+    private final Attribute originAttribute = new Attribute(EDatasetAttribute.ORIGIN.getLabel(),
             Arrays.stream(EOrigin.values()).map(EOrigin::getLabel).toList());
-
-    private final Attribute fraudAttribute = new Attribute("isFraud",
+    private final Attribute fraudAttribute = new Attribute(EDatasetAttribute.IS_FRAUD.getLabel(),
         Arrays.stream(EFraudLabel.values()).map(EFraudLabel::getLabel).toList());
+
     private final Instances header = createHeader();
 
     public Instances toDataset(List<TrainingExample> examples) {
