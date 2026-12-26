@@ -24,7 +24,7 @@ Assessment from 2026-12-24.
 
 Today the result depends only on the amount (above 400 is fraud); the origin has no weight in the tree.
 
-When changing the data, update `transactions.arff`, `transactions.csv` and `InMemoryTrainingDataProvider` together: the provider tests compare each file against it. The expected results in `WekaFraudDetectorTest` may need adjusting too.
+When changing the data, update `transactions.arff` and `transactions.csv` together, in the same order: `TrainingDataFilesTest` compares them. The expected results in `FraudApiIT` may need adjusting too. `InMemoryTrainingDataProvider` is a frozen test fixture and does not change with the files.
 
 ## 2. Model lifecycle (MLOps)
 
