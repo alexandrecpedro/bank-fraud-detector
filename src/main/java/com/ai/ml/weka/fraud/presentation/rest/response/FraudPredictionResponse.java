@@ -20,10 +20,14 @@ public record FraudPredictionResponse(
     boolean isFraud,
 
     @Schema(description = "Why the transaction was flagged; empty when it is legitimate", example = "[\"MODEL\"]")
-    List<EFraudReason> reasons
+    List<EFraudReason> reasons,
+
+    @Schema(description = "Probability of fraud estimated by the model, from 0 to 1", example = "0.92")
+    double fraudProbability
 ) {
     public static FraudPredictionResponse from(Transaction transaction, FraudVerdict verdict) {
         return new FraudPredictionResponse(
-            transaction.amount(), transaction.origin(), verdict.isFraud(), verdict.reasons());
+            transaction.amount(), transaction.origin(), verdict.isFraud(), verdict.reasons(),
+            verdict.fraudProbability());
     }
 }

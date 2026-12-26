@@ -29,23 +29,28 @@ import static org.mockito.Mockito.*;
 public class FraudAnalysisServiceTest {
     private static final FraudAnalysis ANALYSIS = new FraudAnalysis(
         1L, new Transaction(5000, INTERNATIONAL), true, Instant.parse("2026-01-01T10:00:00Z"));
+    private static final FraudThreshold THRESHOLD = new FraudThreshold(0.5);
+    private static final double FRAUD_PROBABILITY = 0.9;
+    private static final double LEGITIMATE_PROBABILITY = 0.1;
+    private static final double JUST_BELOW_THRESHOLD = 0.49;
 
     private final IFraudDetector fraudDetector = mock(IFraudDetector.class);
     private final SimpleMeterRegistry simpleMeterRegistry = new SimpleMeterRegistry();
     private final IFraudAnalysisRepository analysisRepository = mock(IFraudAnalysisRepository.class);
     private final IFraudRule fraudRule = mock(IFraudRule.class);
     private final FraudAnalysisService fraudAnalysisService = new FraudAnalysisService(
-        this.fraudDetector, this.simpleMeterRegistry, this.analysisRepository, List.of(this.fraudRule));
+        this.fraudDetector, this.simpleMeterRegistry, this.analysisRepository, List.of(this.fraudRule), THRESHOLD);
 
     @Test
     void returnsDetectorResultAndRecordsMetrics() {
         Transaction transaction = new Transaction(5000, INTERNATIONAL);
-        when(this.fraudDetector.detectFraud(transaction)).thenReturn(true);
+        when(this.fraudDetector.fraudProbability(transaction)).thenReturn(FRAUD_PROBABILITY);
 
         FraudVerdict verdict = this.fraudAnalysisService.analyze(transaction);
 
         assertThat(verdict.isFraud()).isTrue();
         assertThat(verdict.reasons()).containsExactly(EFraudReason.MODEL);
+        assertThat(verdict.fraudProbability()).isEqualTo(FRAUD_PROBABILITY);
         verify(this.analysisRepository).save(any(FraudAnalysis.class));
         assertThat(this.simpleMeterRegistry.timer("fraud.inference").count()).isEqualTo(1);
         assertThat(this.simpleMeterRegistry.counter("fraud.predictions", "fraud", "true").count()).isEqualTo(1);
@@ -54,7 +59,7 @@ public class FraudAnalysisServiceTest {
     @Test
     void returnsTheResultEvenWhenTheHistoryCannotBeSaved() {
         Transaction transaction = new Transaction(5000, INTERNATIONAL);
-        when(this.fraudDetector.detectFraud(transaction)).thenReturn(true);
+        when(this.fraudDetector.fraudProbability(transaction)).thenReturn(FRAUD_PROBABILITY);
         doThrow(new IllegalStateException("Database is down!"))
             .when(this.analysisRepository).save(any(FraudAnalysis.class));
 
@@ -90,20 +95,22 @@ public class FraudAnalysisServiceTest {
             .hasMessage("Analysis not found: 99");
     }
 
-    static Stream<Arguments> modelAndRuleResults() {
+    static Stream<Arguments> probabilitiesAndRuleResults() {
         return Stream.of(
-            Arguments.of(false, false, List.of()),
-            Arguments.of(true, false, List.of(EFraudReason.MODEL)),
-            Arguments.of(false, true, List.of(EFraudReason.AMOUNT_ABOVE_LIMIT)),
-            Arguments.of(true, true, List.of(EFraudReason.MODEL, EFraudReason.AMOUNT_ABOVE_LIMIT))
+            Arguments.of(LEGITIMATE_PROBABILITY, false, List.of()),
+            Arguments.of(JUST_BELOW_THRESHOLD, false, List.of()),
+            Arguments.of(THRESHOLD.value(), false, List.of(EFraudReason.MODEL)),
+            Arguments.of(FRAUD_PROBABILITY, false, List.of(EFraudReason.MODEL)),
+            Arguments.of(LEGITIMATE_PROBABILITY, true, List.of(EFraudReason.AMOUNT_ABOVE_LIMIT)),
+            Arguments.of(FRAUD_PROBABILITY, true, List.of(EFraudReason.MODEL, EFraudReason.AMOUNT_ABOVE_LIMIT))
         );
     }
 
     @ParameterizedTest
-    @MethodSource("modelAndRuleResults")
-    void explainsWhyTheTransactionIsFraud(boolean modelResult, boolean ruleResult, List<EFraudReason> expectedReasons) {
+    @MethodSource("probabilitiesAndRuleResults")
+    void explainsWhyTheTransactionIsFraud(double probability, boolean ruleResult, List<EFraudReason> expectedReasons) {
         Transaction transaction = new Transaction(5000, INTERNATIONAL);
-        when(this.fraudDetector.detectFraud(transaction)).thenReturn(modelResult);
+        when(this.fraudDetector.fraudProbability(transaction)).thenReturn(probability);
         when(this.fraudRule.matches(transaction)).thenReturn(ruleResult);
         when(this.fraudRule.reason()).thenReturn(EFraudReason.AMOUNT_ABOVE_LIMIT);
 
@@ -111,12 +118,13 @@ public class FraudAnalysisServiceTest {
 
         assertThat(verdict.reasons()).isEqualTo(expectedReasons);
         assertThat(verdict.isFraud()).isEqualTo(!expectedReasons.isEmpty());
+        assertThat(verdict.fraudProbability()).isEqualTo(probability);
     }
 
     @Test
     void doesNotAnswerFromRulesAloneWhileTheModelIsNotReady() {
         Transaction transaction = new Transaction(5000, INTERNATIONAL);
-        when(this.fraudDetector.detectFraud(transaction))
+        when(this.fraudDetector.fraudProbability(transaction))
             .thenThrow(new ModelNotReadyException("Model not ready!"));
         when(this.fraudRule.matches(transaction)).thenReturn(true);
 

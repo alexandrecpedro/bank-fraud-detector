@@ -40,6 +40,7 @@ public class FraudApiIT {
     private static final String PREDICTIONS = "/api/v1/fraud/predictions";
     private static final String ANALYSES = "/api/v1/fraud/analyses";
     private static final String TRAINING = "/api/v1/fraud/model/training";
+    private static final double THRESHOLD = 0.5;
 
     @Autowired
     private RestTestClient client;
@@ -69,8 +70,11 @@ public class FraudApiIT {
     void classifiesTransaction(double amount, EOrigin origin, List<EFraudReason> reasons) {
         FraudPredictionResponse response = predict(amount, origin);
 
-        assertThat(response).isEqualTo(
-            new FraudPredictionResponse(amount, origin, !reasons.isEmpty(), reasons));
+        assertThat(response).isEqualTo(new FraudPredictionResponse(
+            amount, origin, !reasons.isEmpty(), reasons, response.fraudProbability()));
+        assertThat(response.fraudProbability()).isBetween(0.0, 1.0);
+        assertThat(response.fraudProbability() >= THRESHOLD)
+            .isEqualTo(reasons.contains(EFraudReason.MODEL));
     }
 
     @ParameterizedTest

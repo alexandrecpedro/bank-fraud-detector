@@ -44,6 +44,7 @@ public class BankFraudDetectionControllerTest {
     private static final String PAYLOAD = """
             {"amount": 5000, "origin": "INTERNATIONAL"}
             """;
+    private static final double PROBABILITY = 0.92;
     private static final FraudAnalysis ANALYSIS = new FraudAnalysis(
         1L, new Transaction(5000, EOrigin.INTERNATIONAL), true, Instant.parse("2026-01-01T10:00:00Z"));
 
@@ -56,14 +57,15 @@ public class BankFraudDetectionControllerTest {
     @ParameterizedTest
     @MethodSource("verdicts")
     void returnsPrediction(List<EFraudReason> reasons, boolean isFraud) throws Exception {
-        when(analysisService.analyze(any())).thenReturn(new FraudVerdict(reasons));
+        when(analysisService.analyze(any())).thenReturn(new FraudVerdict(reasons, PROBABILITY));
 
         mockMvc.perform(post(PREDICTIONS)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(PAYLOAD))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.isFraud").value(isFraud))
-            .andExpect(jsonPath("$.reasons", equalTo(reasons.stream().map(Enum::name).toList())));
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(PAYLOAD))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.isFraud").value(isFraud))
+            .andExpect(jsonPath("$.reasons", equalTo(reasons.stream().map(Enum::name).toList())))
+            .andExpect(jsonPath("$.fraudProbability").value(PROBABILITY));
     }
 
     private static Stream<Arguments> verdicts() {

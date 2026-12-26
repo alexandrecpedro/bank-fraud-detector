@@ -3,11 +3,8 @@ package com.ai.ml.weka.fraud.application.service;
 import com.ai.ml.weka.fraud.application.port.IFraudAnalysisRepository;
 import com.ai.ml.weka.fraud.application.port.IFraudDetector;
 import com.ai.ml.weka.fraud.domain.exception.AnalysisNotFoundException;
-import com.ai.ml.weka.fraud.domain.model.analysis.EFraudReason;
-import com.ai.ml.weka.fraud.domain.model.analysis.FraudAnalysis;
+import com.ai.ml.weka.fraud.domain.model.analysis.*;
 import com.ai.ml.weka.fraud.domain.model.Transaction;
-import com.ai.ml.weka.fraud.domain.model.analysis.FraudAnalysisFilter;
-import com.ai.ml.weka.fraud.domain.model.analysis.FraudVerdict;
 import com.ai.ml.weka.fraud.domain.model.paging.PageQuery;
 import com.ai.ml.weka.fraud.domain.model.paging.PagedResult;
 import com.ai.ml.weka.fraud.domain.rule.IFraudRule;
@@ -35,37 +32,41 @@ public class FraudAnalysisService {
     private final Timer inferenceTimer;
     private final IFraudAnalysisRepository analysisRepository;
     private final List<IFraudRule> fraudRules;
+    private final FraudThreshold fraudThreshold;
 
     public FraudAnalysisService(IFraudDetector fraudDetector,
                                 MeterRegistry meterRegistry,
                                 IFraudAnalysisRepository analysisRepository,
-                                List<IFraudRule> fraudRules) {
+                                List<IFraudRule> fraudRules,
+                                FraudThreshold fraudThreshold) {
         this.analysisRepository = analysisRepository;
         this.fraudDetector = fraudDetector;
         this.meterRegistry = meterRegistry;
         this.inferenceTimer = meterRegistry.timer(INFERENCE_TIMER);
         this.fraudRules = List.copyOf(fraudRules);
+        this.fraudThreshold = fraudThreshold;
     }
 
     public FraudVerdict analyze(Transaction transaction) {
         log.debug("Starting inference: origin={}", transaction.origin());
-        boolean flaggedByModel = this.inferenceTimer.record(() -> this.fraudDetector.detectFraud(transaction));
-        FraudVerdict fraudVerdict = this.judge(transaction, flaggedByModel);
+        double probability = this.inferenceTimer.record(() -> this.fraudDetector.fraudProbability(transaction));
+        FraudVerdict fraudVerdict = this.judge(transaction, probability);
         this.meterRegistry.counter(PREDICTIONS_COUNTER, FRAUD_TAG, String.valueOf(fraudVerdict.isFraud())).increment();
         this.saveToHistory(new FraudAnalysis(transaction, fraudVerdict.isFraud(), Instant.now()));
-        log.info("Transaction analyzed: origin={} fraud={} reasons={}", transaction.origin(), fraudVerdict.isFraud(), fraudVerdict.reasons());
+        log.info("Transaction analyzed: origin={} fraud={} probability={} reasons={}",
+            transaction.origin(), fraudVerdict.isFraud(), probability, fraudVerdict.reasons());
         return fraudVerdict;
     }
 
     /** Model first, then every rule that matches. */
-    private FraudVerdict judge(Transaction transaction, boolean flaggedByModel) {
+    private FraudVerdict judge(Transaction transaction, double probability) {
         Stream<EFraudReason> modelReason = Optional.of(EFraudReason.MODEL)
-            .filter(reason -> flaggedByModel)
+            .filter(reason -> this.fraudThreshold.isReachedBy(probability))
             .stream();
         Stream<EFraudReason> ruleReasons = this.fraudRules.stream()
             .filter(rule -> rule.matches(transaction))
             .map(IFraudRule::reason);
-        return new FraudVerdict(Stream.concat(modelReason, ruleReasons).toList());
+        return new FraudVerdict(Stream.concat(modelReason, ruleReasons).toList(), probability);
     }
 
     private void saveToHistory(FraudAnalysis fraudAnalysis) {
