@@ -22,11 +22,6 @@ jobs:
           java-version: 25
           cache: maven
 
-      - name: Start PostgreSQL
-        run: |
-          cp .env.example .env
-          docker compose up -d --wait
-
       - name: Build, test and check coverage
         run: ./mvnw -B verify
 
