@@ -105,7 +105,7 @@ docker compose up -d --wait
 | GET | `/api/v1/fraud/analyses/{id}` | Find one analysis |
 | POST | `/api/v1/fraud/model/training` | Start a training in background |
 | GET | `/api/v1/fraud/model/training` | Training status |
-| GET | `/api/v1/fraud/model/evaluation` | Model quality metrics |
+| GET | `/api/v1/fraud/model/evaluation` | Quality metrics saved after the last training (404 if none) |
 
 ### Classify a transaction
 

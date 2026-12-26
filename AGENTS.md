@@ -45,6 +45,8 @@ docker compose up -d --wait
 - `WekaFraudDetector` trains a copy of the classifier and publishes it only on success; a failed retraining keeps the previous model.
 - Training runs in the background through `ModelTrainingService` (uses an `Executor`), both at startup (`ModelTrainingRunner`) and from the endpoint; one training at a time.
 - `POST /api/v1/fraud/model/training` answers 202 (or 409 if a training is already running); `GET` on the same path returns the state of the last attempt (`ETrainingStatus`: `NOT_TRAINED`, `TRAINING`, `READY`, `FAILED`). No authentication.
+- Each successful training evaluates the model and stores the result; a failed evaluation does not fail the training.
+- `GET /api/v1/fraud/model/evaluation` returns the latest stored evaluation without recalculating, and answers 404 (`ModelEvaluationNotFoundException`) if there is none.
 - A training failure does not bring the application down; without a previous model, health is `OUT_OF_SERVICE` and predictions answer 503; there is no automatic retry.
 - These become 503: `ModelNotReadyException` and an unavailable database (`DataAccessResourceFailureException`, `CannotCreateTransactionException`, `JpaSystemException` with a lost connection); `IllegalStateException` is an unexpected error (500).
 - `GET /api/v1/fraud/analyses` is paginated and returns `PagedResponse`: `page` (starting at 1), `size` (default 20, maximum 100) and `sort` (`analyzedAt` or `amount`, with `,asc` or `,desc`; no direction means `asc`; default `analyzedAt,desc`), with `id` as the tiebreaker.
