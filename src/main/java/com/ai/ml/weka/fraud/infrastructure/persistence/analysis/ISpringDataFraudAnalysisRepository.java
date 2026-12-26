@@ -1,4 +1,4 @@
-package com.ai.ml.weka.fraud.infrastructure.persistence;
+package com.ai.ml.weka.fraud.infrastructure.persistence.analysis;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;

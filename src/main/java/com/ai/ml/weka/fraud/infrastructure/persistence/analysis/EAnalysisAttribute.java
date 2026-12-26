@@ -1,4 +1,4 @@
-package com.ai.ml.weka.fraud.infrastructure.persistence;
+package com.ai.ml.weka.fraud.infrastructure.persistence.analysis;
 
 public enum EAnalysisAttribute {
     ID("id"),

@@ -1,4 +1,4 @@
-package com.ai.ml.weka.fraud.infrastructure.persistence;
+package com.ai.ml.weka.fraud.infrastructure.persistence.analysis;
 
 import com.ai.ml.weka.fraud.application.port.IFraudAnalysisRepository;
 import com.ai.ml.weka.fraud.domain.model.analysis.EAnalysisSortField;
