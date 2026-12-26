@@ -116,3 +116,7 @@ NVD_API_KEY=<key> ./mvnw verify -Psecurity
 - [ ] Authentication (the API is currently open)
 
 See [IMPROVEMENTS.md](IMPROVEMENTS.md) for the full assessment.
+
+## License
+
+Distributed under the GNU General Public License v3.0, compatible with the Weka license. See [LICENSE](LICENSE).
