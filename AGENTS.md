@@ -20,9 +20,9 @@ docker compose up -d --wait
 
 ## Architecture (`com.ai.ml.weka.fraud`)
 
-- `domain`: models and exceptions in plain Java; `model` has the `analysis`, `paging` and `training` subpackages.
+- `domain`: models and exceptions in plain Java; `model` has the `analysis`, `paging` and `training` subpackages; `rule` has the fraud rules.
 - `application`: services and ports (`port`); does not depend on `infrastructure`.
-- `infrastructure`: Weka, JPA, configuration, monitoring; implements the ports.
+- `infrastructure`: Weka, JPA, configuration, monitoring; implements the ports. `persistence` has the `analysis` and `training` subpackages.
 - `presentation.rest`: `controller` (endpoints), `request` and `response` (DTOs), `exception` (error handling).
 
 ## Conventions
@@ -34,6 +34,11 @@ docker compose up -d --wait
 - Training data (fictitious) lives in `src/main/resources/data`, with the columns `amount`, `origin` and `isFraud`; `transactions.arff` and `transactions.csv` hold the same examples, change both together.
 - The source is chosen with `fraud.model.training-source`: `arff` (default, `ArffTrainingDataProvider`) or `csv` (`CsvTrainingDataProvider`); `fraud.model.training-data` replaces the file of the active source.
 - Dataset reading and validation belong to `WekaTrainingDataReader`; each provider only chooses the Weka `Loader`.
+- File data is imported into the database before training: the file providers implement `ITrainingDataSource`, and `TrainingDatasetService` implements `ITrainingDataProvider`.
+- A dataset is identified by the checksum of its examples and imported only when it is absent; changed content creates a new dataset and the old ones are kept as history.
+- Training reads the stored examples ordered by `id` (their order matters to J48).
+- A prediction is fraud when the model or any `IFraudRule` says so; `reasons` lists all of them (`EFraudReason`, names are part of the API contract) and is not persisted.
+- A new fraud rule is a new `EFraudReason` value, a class implementing `IFraudRule` and a bean in `FraudRulesConfig`; settings live under `fraud.rules.*`.
 - `record` for domain and DTOs; invariants in the compact constructor.
 - Training robustness: an invalid dataset row is skipped with a `warn`; a missing column, a non-numeric `amount` or the absence of one of the classes (fraud and legitimate) rejects the training.
 - `WekaFraudDetector` trains a copy of the classifier and publishes it only on success; a failed retraining keeps the previous model.
@@ -53,6 +58,7 @@ docker compose up -d --wait
 - Errors are returned as `ProblemDetail` by `ApiExceptionHandler`; 5xx responses carry no internal details.
 - Endpoints live under `/api/v1`, with OpenAPI annotations.
 - The schema changes only through a new Flyway migration (`db/migration/V<n>__description.sql`); do not edit applied ones.
+- `transaction_origin` is a reference table: a new `EOrigin` value needs a migration that inserts it.
 - Tests use JUnit 5, AssertJ and Mockito; unit tests without a Spring context; controllers with `standaloneSetup`; same package as the class under test.
 - Versions are managed by Spring Boot; the ones pinned because of a CVE have a comment in `pom.xml`.
 - Never commit `.env`.

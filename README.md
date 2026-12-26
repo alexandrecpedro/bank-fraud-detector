@@ -2,17 +2,18 @@
 
 [![CI](https://github.com/alexandrecpedro/bank-fraud-detector/actions/workflows/ci.yml/badge.svg)](https://github.com/alexandrecpedro/bank-fraud-detector/actions/workflows/ci.yml)
 
-REST API that classifies bank transactions as fraudulent or legitimate using a Weka J48 decision tree, and keeps a searchable history of every analysis.
+REST API that classifies bank transactions as fraudulent or legitimate using a Weka J48 decision tree combined with business rules, and keeps a searchable history of every analysis.
 
 > Study project. The training data is fictitious and very small, so predictions have no statistical value.
 
 ## Features
 
 - Real-time classification of a transaction by amount and origin
+- Fraud rules (amount limit and card testing), with the reasons of every verdict
 - Analysis history with filters, pagination and sorting
 - Background model training; a failed retraining keeps the previous model
 - Model evaluation with cross-validation (accuracy, precision, recall, F1)
-- Training data from ARFF or CSV files
+- Training data from ARFF or CSV files, imported into PostgreSQL before training
 - Errors as `ProblemDetail`, health check, metrics and OpenAPI documentation
 
 ## Tech stack
@@ -37,11 +38,16 @@ flowchart TB
         repositoryPort{{"Repository<br/>port"}}
         detectorPort{{"Detector<br/>port"}}
         evaluatorPort{{"Evaluator<br/>port"}}
+        providerPort{{"Data<br/>port"}}
+        dataset["Dataset<br/>service"]
+        sourcePort{{"Source<br/>port"}}
+        datasetPort{{"Dataset<br/>port"}}
     end
 
     subgraph driven["Driven adapters"]
         jpa["JPA"]
         weka["Weka J48"]
+        files["File<br/>readers"]
     end
 
     database[(PostgreSQL)]
@@ -54,7 +60,12 @@ flowchart TB
     repositoryPort -.-> jpa
     detectorPort & evaluatorPort -.-> weka
     jpa --> database
-    weka --> datasets
+    weka --> providerPort
+    providerPort -.-> dataset
+    dataset --> sourcePort & datasetPort
+    sourcePort -.-> files
+    datasetPort -.-> jpa
+    files --> datasets
 ```
 
 Solid arrows are calls; dotted arrows go from each port (hexagon) to the adapter that implements it. Source code dependencies point inwards: the core knows nothing about HTTP, Weka or JPA. The domain is plain Java, shared by every layer.
@@ -64,7 +75,9 @@ Solid arrows are calls; dotted arrows go from each port (hexagon) to the adapter
 | `IFraudDetector` | `WekaFraudDetector` | `FraudAnalysisService`, `ModelTrainingService` |
 | `IFraudAnalysisRepository` | `JpaFraudAnalysisRepository` | `FraudAnalysisService` |
 | `IModelEvaluator` | `WekaModelEvaluator` | `ModelEvaluationController` |
-| `ITrainingDataProvider` | `ArffTrainingDataProvider`, `CsvTrainingDataProvider` | Weka adapters |
+| `ITrainingDataProvider` | `TrainingDatasetService` | Weka adapters |
+| `ITrainingDataSource` | `ArffTrainingDataProvider`, `CsvTrainingDataProvider` | `TrainingDatasetService` |
+| `ITrainingDatasetRepository` | `JpaTrainingDatasetRepository` | `TrainingDatasetService` |
 
 ## Getting started
 
@@ -102,8 +115,16 @@ curl -X POST http://localhost:8080/api/v1/fraud/predictions \
 ```
 
 ```json
-{"amount": 5000.00, "origin": "INTERNATIONAL", "isFraud": true}
+{"amount": 5000.00, "origin": "INTERNATIONAL", "isFraud": true, "reasons": ["MODEL"]}
 ```
+
+A transaction is fraud when the model or any rule says so. `reasons` is empty for a legitimate one.
+
+| Reason | Meaning |
+|---|---|
+| `MODEL` | The J48 tree classified it as fraud |
+| `AMOUNT_ABOVE_LIMIT` | The amount exceeds the limit of its origin |
+| `CARD_TESTING` | The amount is very small, typical of a test of a stolen card |
 
 ### Search the history
 
@@ -127,6 +148,11 @@ curl 'http://localhost:8080/api/v1/fraud/analyses?isFraud=true&minAmount=1000&so
 |---|---|---|
 | `fraud.model.training-source` | `arff` | `arff` or `csv` |
 | `fraud.model.training-data` | bundled file | Replaces the dataset of the active source |
+| `fraud.rules.amount-limits.international` | `10000` | Amounts above it are fraud |
+| `fraud.rules.amount-limits.domestic` | `20000` | Amounts above it are fraud |
+| `fraud.rules.card-testing-max-amount` | `1` | Amounts up to it are flagged as card testing |
+
+The training file is imported into PostgreSQL and the model is trained from the stored examples. A changed file is imported as a new dataset.
 
 Database settings come from `.env` (see `.env.example`).
 
