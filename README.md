@@ -132,8 +132,10 @@ Database settings come from `.env` (see `.env.example`).
 
 ```sh
 docker compose up -d --wait
-./mvnw test
+./mvnw verify
 ```
+
+`verify` runs the tests and fails if JaCoCo coverage drops below 90% of lines or 80% of branches. The HTML report is written to `target/site/jacoco/index.html`.
 
 Dependency vulnerability scan:
 

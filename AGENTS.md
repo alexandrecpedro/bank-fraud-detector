@@ -15,6 +15,7 @@ docker compose up -d --wait
 - Swagger: http://localhost:8080/swagger-ui.html
 - Health and metrics: `/actuator/health`, `/actuator/metrics`
 - Tests: `./mvnw test` (`AppTest` needs the database running)
+- Coverage: `./mvnw verify` fails below 90% line or 80% branch coverage (JaCoCo); report in `target/site/jacoco/index.html`.
 - Vulnerabilities: `NVD_API_KEY=<key> ./mvnw verify -Psecurity`
 
 ## Architecture (`com.ai.ml.weka.fraud`)
