@@ -1,5 +1,7 @@
 # Bank Fraud Detector
 
+[![CI](https://github.com/alexandrecpedro/bank-fraud-detector/actions/workflows/ci.yml/badge.svg)](https://github.com/alexandrecpedro/bank-fraud-detector/actions/workflows/ci.yml)
+
 REST API that classifies bank transactions as fraudulent or legitimate using a Weka J48 decision tree, and keeps a searchable history of every analysis.
 
 > Study project. The training data is fictitious and very small, so predictions have no statistical value.
@@ -148,7 +150,7 @@ NVD_API_KEY=<key> ./mvnw verify -Psecurity
 - [ ] Larger dataset, separate test set and baseline comparison
 - [ ] Fraud probability score with a configurable threshold
 - [ ] End-to-end tests with Testcontainers
-- [ ] CI pipeline with coverage report
+- [x] CI pipeline with coverage report
 - [ ] PDF report of metrics and history
 - [ ] Authentication (the API is currently open)
 
