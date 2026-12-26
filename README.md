@@ -12,7 +12,7 @@ REST API that classifies bank transactions as fraudulent or legitimate using a W
 - Fraud rules (amount limit and card testing), with the reasons of every verdict
 - Analysis history with filters, pagination and sorting
 - Background model training; a failed retraining keeps the previous model
-- Model evaluation with cross-validation (accuracy, precision, recall, F1)
+- Model evaluation with cross-validation (accuracy, precision, recall, F1), compared with a `ZeroR` baseline
 - Training data from ARFF or CSV files, imported into PostgreSQL before training
 - Errors as `ProblemDetail`, health check, metrics and OpenAPI documentation
 
@@ -174,7 +174,8 @@ NVD_API_KEY=<key> ./mvnw verify -Psecurity
 
 ## Limitations and roadmap
 
-- [ ] Larger dataset, separate test set and baseline comparison
+- [x] Baseline comparison in the model evaluation
+- [ ] Larger dataset and a separate test set
 - [ ] Fraud probability score with a configurable threshold
 - [x] End-to-end tests with Testcontainers
 - [x] CI pipeline with coverage report

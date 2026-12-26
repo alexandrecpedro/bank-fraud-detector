@@ -12,12 +12,13 @@ Assessment from 2026-12-24.
 
 ## Where to start
 
-1. Evaluate the model with a separate test set and a baseline.
+1. Return a fraud probability and choose the decision threshold from precision and recall.
 
 ## 1. Data and model (high priority)
 
 - [x] **More examples:** there are 28, 13 of them fraud, with legitimate international cases and values close to the decision boundary.
-- [ ] **Evaluation:** the 92.9% accuracy comes from cross-validation on 28 fictitious rows. Set aside a test set and compare against a baseline (`ZeroR`).
+- [x] **Baseline:** the evaluation also measures `ZeroR`, which always answers the majority class, with the same folds and seed. On the 28 rows, J48 reaches 92.9% accuracy and `ZeroR` 53.6%.
+- [ ] **Test set:** the evaluation uses cross-validation, so each row is classified by a model that did not see it. A separate test set would have about 8 rows today, each error worth 12.5 points; set one aside once there is much more data.
 - [ ] **Metrics:** fraud is usually rare; prioritize precision, recall and the area under the precision-recall curve over accuracy.
 - [ ] **Attributes:** besides amount and origin, consider time of day, transaction frequency, country and merchant type.
 - [ ] **Score:** use `distributionForInstance` to return a probability and define the decision threshold.
