@@ -1,6 +1,6 @@
 package com.ai.ml.weka.fraud.presentation.rest.controller;
 
-import com.ai.ml.weka.fraud.application.service.ModelEvaluationService;
+import com.ai.ml.weka.fraud.application.port.in.IModelEvaluationQuery;
 import com.ai.ml.weka.fraud.domain.exception.ModelEvaluationNotFoundException;
 import com.ai.ml.weka.fraud.domain.model.paging.PageWindow;
 import com.ai.ml.weka.fraud.domain.model.paging.PagedResult;
@@ -40,15 +40,15 @@ public class ModelEvaluationControllerTest {
         new ModelEvaluation(20, 10, 0.9, 0.5, 0.8, 0.7, 0.75, 7, 2, 8, 3)
     );
 
-    private final ModelEvaluationService modelEvaluationService = mock(ModelEvaluationService.class);
+    private final IModelEvaluationQuery modelEvaluationQuery = mock(IModelEvaluationQuery.class);
     private final MockMvc mockMvc = MockMvcBuilders
-        .standaloneSetup(new ModelEvaluationController(this.modelEvaluationService))
+        .standaloneSetup(new ModelEvaluationController(this.modelEvaluationQuery))
         .setControllerAdvice(new ApiExceptionHandler())
         .build();
 
     @Test
     void returnsTheLatestSavedEvaluation() throws Exception {
-        when(this.modelEvaluationService.findLatest()).thenReturn(SNAPSHOT);
+        when(this.modelEvaluationQuery.findLatest()).thenReturn(SNAPSHOT);
 
         this.mockMvc.perform(get(LATEST_PATH))
             .andExpect(status().isOk())
@@ -61,7 +61,7 @@ public class ModelEvaluationControllerTest {
 
     @Test
     void reportsNotFoundWhenNoEvaluationWasSaved() throws Exception {
-        when(this.modelEvaluationService.findLatest()).thenThrow(new ModelEvaluationNotFoundException());
+        when(this.modelEvaluationQuery.findLatest()).thenThrow(new ModelEvaluationNotFoundException());
 
         this.mockMvc.perform(get(LATEST_PATH))
             .andExpect(status().isNotFound())
@@ -70,7 +70,7 @@ public class ModelEvaluationControllerTest {
 
     @Test
     void returnsTheRequestedPageOfEvaluations() throws Exception {
-        when(this.modelEvaluationService.findAll(new PageWindow(2, 5)))
+        when(this.modelEvaluationQuery.findAll(new PageWindow(2, 5)))
             .thenReturn(new PagedResult<>(List.of(SNAPSHOT), 2, 5, 6));
 
         this.mockMvc.perform(get(HISTORY_PATH).param(PAGE_PARAM, "2").param(SIZE_PARAM, "5"))
@@ -85,7 +85,7 @@ public class ModelEvaluationControllerTest {
 
     @Test
     void usesTheFirstPageOfTwentyByDefault() throws Exception {
-        when(this.modelEvaluationService.findAll(new PageWindow(1, 20)))
+        when(this.modelEvaluationQuery.findAll(new PageWindow(1, 20)))
             .thenReturn(new PagedResult<>(List.of(), 1, 20, 0));
 
         this.mockMvc.perform(get(HISTORY_PATH))
@@ -107,12 +107,12 @@ public class ModelEvaluationControllerTest {
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath(DETAIL).value("Invalid request!"));
 
-        verifyNoInteractions(this.modelEvaluationService);
+        verifyNoInteractions(this.modelEvaluationQuery);
     }
 
     @Test
     void returnsTheEvaluationWithTheGivenId() throws Exception {
-        when(this.modelEvaluationService.findById(ID)).thenReturn(SNAPSHOT);
+        when(this.modelEvaluationQuery.findById(ID)).thenReturn(SNAPSHOT);
 
         this.mockMvc.perform(get(BY_ID_PATH, ID))
             .andExpect(status().isOk())
@@ -122,7 +122,7 @@ public class ModelEvaluationControllerTest {
 
     @Test
     void reportsNotFoundForAnUnknownId() throws Exception {
-        when(this.modelEvaluationService.findById(ID)).thenThrow(new ModelEvaluationNotFoundException(ID));
+        when(this.modelEvaluationQuery.findById(ID)).thenThrow(new ModelEvaluationNotFoundException(ID));
 
         this.mockMvc.perform(get(BY_ID_PATH, ID))
             .andExpect(status().isNotFound())
@@ -134,6 +134,6 @@ public class ModelEvaluationControllerTest {
         this.mockMvc.perform(get(BY_ID_PATH, "abc"))
             .andExpect(status().isBadRequest());
 
-        verifyNoInteractions(this.modelEvaluationService);
+        verifyNoInteractions(this.modelEvaluationQuery);
     }
 }
