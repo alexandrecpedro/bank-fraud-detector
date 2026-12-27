@@ -1,19 +1,15 @@
 package com.ai.ml.weka.fraud.infrastructure.persistence.analysis;
 
 import com.ai.ml.weka.fraud.domain.model.EOrigin;
-import com.ai.ml.weka.fraud.domain.model.analysis.FraudAnalysis;
 import com.ai.ml.weka.fraud.domain.model.Transaction;
-
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import com.ai.ml.weka.fraud.domain.model.analysis.EFraudReason;
+import com.ai.ml.weka.fraud.domain.model.analysis.FraudAnalysis;
+import jakarta.persistence.*;
+import org.hibernate.annotations.BatchSize;
 
 import java.time.Instant;
+import java.util.HashSet;
+import java.util.Set;
 
 @Entity
 @Table(name = "fraud_analysis")
@@ -36,6 +32,18 @@ public class FraudAnalysisEntity {
     @Column(name = "analyzed_at", nullable = false)
     private Instant analyzedAt;
 
+    @Column(name = "fraud_probability")
+    private Double fraudProbability;
+
+    // Eager because the mapping to the domain happens outside a transaction;
+    // the batch size avoids one query per analysis on a page (maximum 100).
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "fraud_analysis_reason", joinColumns = @JoinColumn(name = "analysis_id"))
+    @Enumerated(EnumType.STRING)
+    @Column(name = "reason", nullable = false, length = 40)
+    @BatchSize(size = 100)
+    private Set<EFraudReason> reasons = new HashSet<>();
+
     protected FraudAnalysisEntity() {
     }
 
@@ -45,10 +53,14 @@ public class FraudAnalysisEntity {
         entity.origin = analysis.transaction().origin();
         entity.isFraud = analysis.isFraud();
         entity.analyzedAt = analysis.analyzedAt();
+        entity.fraudProbability = analysis.fraudProbability();
+        entity.reasons.addAll(analysis.reasons());
         return entity;
     }
 
     FraudAnalysis toDomain() {
-        return new FraudAnalysis(id, new Transaction(amount, origin), isFraud, analyzedAt);
+        return new FraudAnalysis(
+            id, new Transaction(amount, origin), isFraud, analyzedAt,
+            fraudProbability, reasons.stream().sorted().toList());
     }
 }
