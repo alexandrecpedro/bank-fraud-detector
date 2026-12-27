@@ -1,6 +1,7 @@
 package com.ai.ml.weka.fraud.presentation.rest.controller;
 
 import com.ai.ml.weka.fraud.application.service.ModelTrainingService;
+import com.ai.ml.weka.fraud.presentation.rest.documentation.ProblemResponses;
 import com.ai.ml.weka.fraud.presentation.rest.response.ModelTrainingResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -26,8 +27,8 @@ public class ModelTrainingController {
     }
 
     @Operation(summary = "Start a model training in background")
-    @ApiResponse(responseCode = "202", description = "Training accepted")
-    @ApiResponse(responseCode = "409", description = "A training is already in progress")
+    @ApiResponse(responseCode = "202", description = "Training accepted", useReturnTypeSchema = true)
+    @ProblemResponses.Conflict
     @PostMapping
     public ResponseEntity<ModelTrainingResponse> startTraining() {
         this.modelTrainingService.startTraining();
@@ -37,6 +38,7 @@ public class ModelTrainingController {
     }
 
     @Operation(summary = "Get the state of the latest training")
+    @ApiResponse(responseCode = "200", description = "State of the latest training", useReturnTypeSchema = true)
     @GetMapping
     public ModelTrainingResponse getTrainingStatus() {
         return currentStatus();
