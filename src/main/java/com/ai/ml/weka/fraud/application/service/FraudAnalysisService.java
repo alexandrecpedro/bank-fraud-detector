@@ -14,7 +14,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
-import java.time.Instant;
+import java.time.Clock;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
@@ -33,18 +33,21 @@ public class FraudAnalysisService {
     private final IFraudAnalysisRepository analysisRepository;
     private final List<IFraudRule> fraudRules;
     private final FraudThreshold fraudThreshold;
+    private final Clock clock;
 
     public FraudAnalysisService(IFraudDetector fraudDetector,
                                 MeterRegistry meterRegistry,
                                 IFraudAnalysisRepository analysisRepository,
                                 List<IFraudRule> fraudRules,
-                                FraudThreshold fraudThreshold) {
+                                FraudThreshold fraudThreshold,
+                                Clock clock) {
         this.analysisRepository = analysisRepository;
         this.fraudDetector = fraudDetector;
         this.meterRegistry = meterRegistry;
         this.inferenceTimer = meterRegistry.timer(INFERENCE_TIMER);
         this.fraudRules = List.copyOf(fraudRules);
         this.fraudThreshold = fraudThreshold;
+        this.clock = clock;
     }
 
     public FraudVerdict analyze(Transaction transaction) {
@@ -52,7 +55,7 @@ public class FraudAnalysisService {
         double probability = this.inferenceTimer.record(() -> this.fraudDetector.fraudProbability(transaction));
         FraudVerdict fraudVerdict = this.judge(transaction, probability);
         this.meterRegistry.counter(PREDICTIONS_COUNTER, FRAUD_TAG, String.valueOf(fraudVerdict.isFraud())).increment();
-        this.saveToHistory(new FraudAnalysis(transaction, fraudVerdict.isFraud(), Instant.now()));
+        this.saveToHistory(FraudAnalysis.of(transaction, fraudVerdict, this.clock.instant()));
         log.info("Transaction analyzed: origin={} fraud={} probability={} reasons={}",
             transaction.origin(), fraudVerdict.isFraud(), probability, fraudVerdict.reasons());
         return fraudVerdict;

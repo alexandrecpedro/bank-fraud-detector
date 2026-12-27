@@ -15,7 +15,9 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import java.time.Clock;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
@@ -33,13 +35,15 @@ public class FraudAnalysisServiceTest {
     private static final double FRAUD_PROBABILITY = 0.9;
     private static final double LEGITIMATE_PROBABILITY = 0.1;
     private static final double JUST_BELOW_THRESHOLD = 0.49;
+    private static final Instant NOW = Instant.parse("2026-01-02T12:00:00Z");
+    private static final Clock CLOCK = Clock.fixed(NOW, ZoneOffset.UTC);
 
     private final IFraudDetector fraudDetector = mock(IFraudDetector.class);
     private final SimpleMeterRegistry simpleMeterRegistry = new SimpleMeterRegistry();
     private final IFraudAnalysisRepository analysisRepository = mock(IFraudAnalysisRepository.class);
     private final IFraudRule fraudRule = mock(IFraudRule.class);
     private final FraudAnalysisService fraudAnalysisService = new FraudAnalysisService(
-        this.fraudDetector, this.simpleMeterRegistry, this.analysisRepository, List.of(this.fraudRule), THRESHOLD);
+        this.fraudDetector, this.simpleMeterRegistry, this.analysisRepository, List.of(this.fraudRule), THRESHOLD, CLOCK);
 
     @Test
     void returnsDetectorResultAndRecordsMetrics() {
@@ -119,6 +123,9 @@ public class FraudAnalysisServiceTest {
         assertThat(verdict.reasons()).isEqualTo(expectedReasons);
         assertThat(verdict.isFraud()).isEqualTo(!expectedReasons.isEmpty());
         assertThat(verdict.fraudProbability()).isEqualTo(probability);
+
+        verify(this.analysisRepository).save(new FraudAnalysis(
+            null, transaction, !expectedReasons.isEmpty(), NOW, probability, expectedReasons));
     }
 
     @Test
