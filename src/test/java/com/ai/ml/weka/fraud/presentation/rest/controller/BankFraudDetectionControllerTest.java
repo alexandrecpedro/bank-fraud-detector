@@ -46,7 +46,8 @@ public class BankFraudDetectionControllerTest {
             """;
     private static final double PROBABILITY = 0.92;
     private static final FraudAnalysis ANALYSIS = new FraudAnalysis(
-        1L, new Transaction(5000, EOrigin.INTERNATIONAL), true, Instant.parse("2026-01-01T10:00:00Z"));
+        1L, new Transaction(5000, EOrigin.INTERNATIONAL), true, Instant.parse("2026-01-01T10:00:00Z"),
+        PROBABILITY, List.of(EFraudReason.MODEL, EFraudReason.AMOUNT_ABOVE_LIMIT));
 
     private final FraudAnalysisService analysisService = mock(FraudAnalysisService.class);
     private final MockMvc mockMvc = MockMvcBuilders
@@ -92,7 +93,10 @@ public class BankFraudDetectionControllerTest {
 
         mockMvc.perform(get(ANALYSES + "/1"))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.amount").value(5000.0));
+            .andExpect(jsonPath("$.amount").value(5000.0))
+            .andExpect(jsonPath("$.fraudProbability").value(PROBABILITY))
+            .andExpect(jsonPath("$.reasons",
+                equalTo(ANALYSIS.reasons().stream().map(Enum::name).toList())));
     }
 
     @Test
