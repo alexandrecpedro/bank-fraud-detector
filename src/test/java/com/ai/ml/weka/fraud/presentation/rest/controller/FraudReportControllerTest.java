@@ -1,6 +1,6 @@
 package com.ai.ml.weka.fraud.presentation.rest.controller;
 
-import com.ai.ml.weka.fraud.application.service.FraudReportService;
+import com.ai.ml.weka.fraud.application.port.in.IFraudReportQuery;
 import com.ai.ml.weka.fraud.domain.exception.ModelEvaluationNotFoundException;
 import com.ai.ml.weka.fraud.presentation.rest.exception.ApiExceptionHandler;
 import org.junit.jupiter.api.Test;
@@ -22,16 +22,16 @@ public class FraudReportControllerTest {
     private static final String PATH = "/api/v1/fraud/report";
     private static final String ATTACHMENT = "attachment; filename=\"fraud-report.pdf\"";
 
-    private final FraudReportService fraudReportService = mock(FraudReportService.class);
+    private final IFraudReportQuery fraudReportQuery = mock(IFraudReportQuery.class);
     private final MockMvc mockMvc = MockMvcBuilders
-        .standaloneSetup(new FraudReportController(this.fraudReportService))
+        .standaloneSetup(new FraudReportController(this.fraudReportQuery))
         .setControllerAdvice(new ApiExceptionHandler())
         .build();
 
     @Test
     void downloadsTheReportAsAPdfAttachment() throws Exception {
         byte[] report = "%PDF-report".getBytes(StandardCharsets.US_ASCII);
-        when(this.fraudReportService.generateReport()).thenReturn(report);
+        when(this.fraudReportQuery.generateReport()).thenReturn(report);
 
         this.mockMvc.perform(get(PATH))
             .andExpect(status().isOk())
@@ -43,7 +43,7 @@ public class FraudReportControllerTest {
     @ParameterizedTest
     @ValueSource(strings = {MediaType.APPLICATION_PDF_VALUE, MediaType.ALL_VALUE})
     void reportsNotFoundWhenNoEvaluationWasSaved(String accept) throws Exception {
-        when(this.fraudReportService.generateReport()).thenThrow(new ModelEvaluationNotFoundException());
+        when(this.fraudReportQuery.generateReport()).thenThrow(new ModelEvaluationNotFoundException());
 
         this.mockMvc.perform(get(PATH).header(HttpHeaders.ACCEPT, accept))
             .andExpect(status().isNotFound())

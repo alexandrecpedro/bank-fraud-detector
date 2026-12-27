@@ -1,6 +1,6 @@
 package com.ai.ml.weka.fraud.presentation.rest.controller;
 
-import com.ai.ml.weka.fraud.application.service.FraudReportService;
+import com.ai.ml.weka.fraud.application.port.in.IFraudReportQuery;
 import com.ai.ml.weka.fraud.presentation.rest.documentation.ProblemResponses;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -16,16 +16,15 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/fraud/report")
 public class FraudReportController {
-
     private static final String ATTACHMENT = ContentDisposition.attachment()
         .filename("fraud-report.pdf")
         .build()
         .toString();
 
-    private final FraudReportService fraudReportService;
+    private final IFraudReportQuery fraudReportQuery;
 
-    public FraudReportController(FraudReportService fraudReportService) {
-        this.fraudReportService = fraudReportService;
+    public FraudReportController(IFraudReportQuery fraudReportQuery) {
+        this.fraudReportQuery = fraudReportQuery;
     }
 
     @Operation(summary = "Download the fraud report as a PDF")
@@ -39,6 +38,6 @@ public class FraudReportController {
         return ResponseEntity.ok()
             .contentType(MediaType.APPLICATION_PDF)
             .header(HttpHeaders.CONTENT_DISPOSITION, ATTACHMENT)
-            .body(this.fraudReportService.generateReport());
+            .body(this.fraudReportQuery.generateReport());
     }
 }
