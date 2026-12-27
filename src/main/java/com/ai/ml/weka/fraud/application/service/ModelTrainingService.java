@@ -1,6 +1,7 @@
 package com.ai.ml.weka.fraud.application.service;
 
 import com.ai.ml.weka.fraud.application.port.IFraudDetector;
+import com.ai.ml.weka.fraud.application.port.in.IModelEvaluationRecorder;
 import com.ai.ml.weka.fraud.domain.exception.TrainingInProgressException;
 import com.ai.ml.weka.fraud.domain.model.training.ETrainingStatus;
 import org.slf4j.Logger;
@@ -15,16 +16,16 @@ import java.util.concurrent.atomic.AtomicReference;
 public class ModelTrainingService {
     private static final Logger log = LoggerFactory.getLogger(ModelTrainingService.class);
     private final IFraudDetector fraudDetector;
-    private final ModelEvaluationService modelEvaluationService;
+    private final IModelEvaluationRecorder modelEvaluationRecorder;
     private final Executor executor;
     private final AtomicReference<ETrainingStatus> trainingStatusAtomicReference =
         new AtomicReference<>(ETrainingStatus.NOT_TRAINED);
 
     public ModelTrainingService(IFraudDetector fraudDetector,
-                                ModelEvaluationService modelEvaluationService,
+                                IModelEvaluationRecorder modelEvaluationRecorder,
                                 Executor executor) {
         this.fraudDetector = fraudDetector;
-        this.modelEvaluationService = modelEvaluationService;
+        this.modelEvaluationRecorder = modelEvaluationRecorder;
         this.executor = executor;
     }
 
@@ -63,7 +64,7 @@ public class ModelTrainingService {
 
     private void evaluateModel() {
         try {
-            this.modelEvaluationService.evaluateAndSave();
+            this.modelEvaluationRecorder.evaluateAndSave();
         } catch (RuntimeException ex) {
             log.error("The model evaluation could not be saved!", ex);
         }

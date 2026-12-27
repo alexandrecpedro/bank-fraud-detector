@@ -1,6 +1,7 @@
 package com.ai.ml.weka.fraud.application.service;
 
 import com.ai.ml.weka.fraud.application.port.IFraudDetector;
+import com.ai.ml.weka.fraud.application.port.in.IModelEvaluationRecorder;
 import com.ai.ml.weka.fraud.domain.exception.FraudDetectionException;
 import com.ai.ml.weka.fraud.domain.exception.TrainingInProgressException;
 import com.ai.ml.weka.fraud.domain.model.training.ETrainingStatus;
@@ -16,10 +17,10 @@ import static org.mockito.Mockito.*;
 
 public class ModelTrainingServiceTest {
     private final IFraudDetector fraudDetector = mock(IFraudDetector.class);
-    private final ModelEvaluationService modelEvaluationService = mock(ModelEvaluationService.class);
+    private final IModelEvaluationRecorder modelEvaluationRecorder = mock(IModelEvaluationRecorder.class);
     private final List<Runnable> scheduledTasks = new ArrayList<>();
     private final ModelTrainingService modelTrainingService =
-        new ModelTrainingService(this.fraudDetector, this.modelEvaluationService, this.scheduledTasks::add);
+        new ModelTrainingService(this.fraudDetector, this.modelEvaluationRecorder, this.scheduledTasks::add);
 
     @Test
     void startsAsNotTrained() {
@@ -31,7 +32,7 @@ public class ModelTrainingServiceTest {
         this.modelTrainingService.startTraining();
 
         assertThat(this.modelTrainingService.getTrainingStatus()).isEqualTo(ETrainingStatus.TRAINING);
-        verifyNoInteractions(this.fraudDetector, this.modelEvaluationService);
+        verifyNoInteractions(this.fraudDetector, this.modelEvaluationRecorder);
 
         runScheduledTask();
 
@@ -43,15 +44,15 @@ public class ModelTrainingServiceTest {
         this.modelTrainingService.startTraining();
         runScheduledTask();
 
-        var inOrder = inOrder(this.fraudDetector, this.modelEvaluationService);
+        var inOrder = inOrder(this.fraudDetector, this.modelEvaluationRecorder);
         inOrder.verify(this.fraudDetector).train();
-        inOrder.verify(this.modelEvaluationService).evaluateAndSave();
+        inOrder.verify(this.modelEvaluationRecorder).evaluateAndSave();
     }
 
     @Test
     void staysReadyWhenTheEvaluationFails() {
         doThrow(new FraudDetectionException("The model could not be evaluated!", new IllegalStateException()))
-            .when(this.modelEvaluationService).evaluateAndSave();
+            .when(this.modelEvaluationRecorder).evaluateAndSave();
 
         this.modelTrainingService.startTraining();
         runScheduledTask();
@@ -77,7 +78,7 @@ public class ModelTrainingServiceTest {
         this.modelTrainingService.startTraining();
         runScheduledTask();
         assertThat(this.modelTrainingService.getTrainingStatus()).isEqualTo(ETrainingStatus.FAILED);
-        verifyNoInteractions(this.modelEvaluationService);
+        verifyNoInteractions(this.modelEvaluationRecorder);
 
         this.modelTrainingService.startTraining();
         runScheduledTask();
@@ -86,7 +87,7 @@ public class ModelTrainingServiceTest {
 
     @Test
     void doesNotStayInTrainingWhenTheTaskIsRejected() {
-        ModelTrainingService rejecting = new ModelTrainingService(this.fraudDetector, this.modelEvaluationService,
+        ModelTrainingService rejecting = new ModelTrainingService(this.fraudDetector, this.modelEvaluationRecorder,
             task -> {
                 throw new RejectedExecutionException("Queue is full!");
             });
