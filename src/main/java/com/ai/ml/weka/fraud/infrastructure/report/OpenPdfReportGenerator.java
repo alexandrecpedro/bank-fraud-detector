@@ -15,17 +15,13 @@ import java.io.ByteArrayOutputStream;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.LinkedHashMap;
+import java.util.*;
 import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Optional;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.ToIntFunction;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 @Component
 public class OpenPdfReportGenerator implements IReportGenerator {
@@ -63,13 +59,14 @@ public class OpenPdfReportGenerator implements IReportGenerator {
         Map.entry("Total analyses", report -> String.valueOf(report.totalAnalyses())),
         Map.entry("Total frauds", report -> String.valueOf(report.totalFrauds())));
 
-    private static final Map<String, Function<FraudAnalysis, String>> ANALYSIS_COLUMNS = ordered(
-        Map.entry("Analyzed at", analysis -> format(analysis.analyzedAt())),
-        Map.entry("Amount", analysis -> String.format(Locale.US, "%.2f", analysis.transaction().amount())),
-        Map.entry("Origin", analysis -> analysis.transaction().origin().name()),
-        Map.entry("Fraud", analysis -> YES_NO.get(analysis.isFraud())),
-        Map.entry("Probability", analysis -> percentage(analysis.fraudProbability())),
-        Map.entry("Reasons", OpenPdfReportGenerator::reasons));
+    private static final Map<String, Column> ANALYSIS_COLUMNS = ordered(
+        Map.entry("Analyzed at", new Column(23, analysis -> format(analysis.analyzedAt()))),
+        Map.entry("Amount", new Column(11,
+            analysis -> String.format(Locale.US, "%.2f", analysis.transaction().amount()))),
+        Map.entry("Origin", new Column(16, analysis -> analysis.transaction().origin().name())),
+        Map.entry("Fraud", new Column(7, analysis -> YES_NO.get(analysis.isFraud()))),
+        Map.entry("Probability", new Column(12, analysis -> percentage(analysis.fraudProbability()))),
+        Map.entry("Reasons", new Column(31, OpenPdfReportGenerator::reasons)));
 
     private static final Map<String, Function<FraudReport, PdfPTable>> SECTIONS = ordered(
         Map.entry("Model evaluation", report -> summary(EVALUATION_FIELDS, report.modelEvaluationSnapshot())),
@@ -117,11 +114,19 @@ public class OpenPdfReportGenerator implements IReportGenerator {
     // One column per entry and one row per item; the header repeats on each page
     private static PdfPTable analysesTable(List<FraudAnalysis> analyses) {
         PdfPTable table = fullWidthTable(ANALYSIS_COLUMNS.size());
+        table.setWidths(relativeWidths(ANALYSIS_COLUMNS.values()));
         table.setHeaderRows(1);
         ANALYSIS_COLUMNS.keySet().forEach(label -> table.addCell(new Phrase(label, HEADER_FONT)));
         analyses.forEach(analysis -> ANALYSIS_COLUMNS.values()
-            .forEach(value -> table.addCell(new Phrase(value.apply(analysis), TEXT_FONT))));
+            .forEach(column -> table.addCell(new Phrase(column.value().apply(analysis), TEXT_FONT))));
         return table;
+    }
+
+    private static float[] relativeWidths(Collection<Column> columns) {
+        float[] widths = new float[columns.size()];
+        Iterator<Column> iterator = columns.iterator();
+        IntStream.range(0, widths.length).forEach(i -> widths[i] = iterator.next().width());
+        return widths;
     }
 
     private static PdfPTable fullWidthTable(int columns) {
@@ -162,5 +167,9 @@ public class OpenPdfReportGenerator implements IReportGenerator {
             .filter(Predicate.not(List::isEmpty))
             .map(list -> list.stream().map(Enum::name).collect(Collectors.joining(", ")))
             .orElse(NOT_AVAILABLE);
+    }
+
+    // Width is relative to the other columns
+    private record Column(float width, Function<FraudAnalysis, String> value) {
     }
 }

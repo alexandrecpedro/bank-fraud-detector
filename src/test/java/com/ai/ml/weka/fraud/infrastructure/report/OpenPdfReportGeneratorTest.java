@@ -9,6 +9,7 @@ import com.ai.ml.weka.fraud.domain.model.training.ModelEvaluation;
 import com.ai.ml.weka.fraud.domain.model.training.ModelEvaluationSnapshot;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.openpdf.text.pdf.PdfReader;
 import org.openpdf.text.pdf.parser.PdfTextExtractor;
@@ -81,6 +82,20 @@ public class OpenPdfReportGeneratorTest {
         byte[] pdf = this.pdfReportGenerator.generateReport(report(EVALUATION_WITHOUT_RATIOS, List.of()));
 
         assertThat(textOf(pdf)).contains(withoutSpaces(expected));
+    }
+
+    // Uses the raw text: a name broken across two lines must not be found
+    @ParameterizedTest
+    @EnumSource(EFraudReason.class)
+    void keepsEachReasonNameOnASingleLine(EFraudReason reason) throws IOException {
+        FraudAnalysis analysis = new FraudAnalysis(
+            3L, new Transaction(20, EOrigin.DOMESTIC), true, ANALYZED_AT, 0.9, List.of(EFraudReason.values()));
+
+        byte[] pdf = this.pdfReportGenerator.generateReport(report(EVALUATION, List.of(analysis)));
+
+        try (PdfReader reader = new PdfReader(pdf)) {
+            assertThat(new PdfTextExtractor(reader).getTextFromPage(1)).contains(reason.name());
+        }
     }
 
     @Test
