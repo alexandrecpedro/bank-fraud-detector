@@ -1,6 +1,6 @@
 package com.ai.ml.weka.fraud.presentation.rest.controller;
 
-import com.ai.ml.weka.fraud.application.service.ModelEvaluationService;
+import com.ai.ml.weka.fraud.application.port.in.IModelEvaluationQuery;
 import com.ai.ml.weka.fraud.presentation.rest.documentation.ProblemResponses;
 import com.ai.ml.weka.fraud.presentation.rest.request.PageWindowRequest;
 import com.ai.ml.weka.fraud.presentation.rest.response.ModelEvaluationResponse;
@@ -19,10 +19,10 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/fraud/model")
 public class ModelEvaluationController {
-    private final ModelEvaluationService modelEvaluationService;
+    private final IModelEvaluationQuery modelEvaluationQuery;
 
-    public ModelEvaluationController(ModelEvaluationService modelEvaluationService) {
-        this.modelEvaluationService = modelEvaluationService;
+    public ModelEvaluationController(IModelEvaluationQuery modelEvaluationQuery) {
+        this.modelEvaluationQuery = modelEvaluationQuery;
     }
 
     @Operation(summary = "Find the latest saved model evaluation")
@@ -31,7 +31,7 @@ public class ModelEvaluationController {
     @ProblemResponses.Unavailable
     @GetMapping(path = "/evaluation")
     public ModelEvaluationResponse findLatest() {
-        return ModelEvaluationResponse.fromDomain(this.modelEvaluationService.findLatest());
+        return ModelEvaluationResponse.fromDomain(this.modelEvaluationQuery.findLatest());
     }
 
     @Operation(summary = "List the saved model evaluations, newest first")
@@ -41,7 +41,7 @@ public class ModelEvaluationController {
     @GetMapping(path = "/evaluations")
     public PagedResponse<ModelEvaluationResponse> findAll(@Valid @ParameterObject PageWindowRequest request) {
         return PagedResponse.fromDomain(
-            this.modelEvaluationService.findAll(request.toPageWindow()),
+            this.modelEvaluationQuery.findAll(request.toPageWindow()),
             ModelEvaluationResponse::fromDomain
         );
     }
@@ -53,6 +53,6 @@ public class ModelEvaluationController {
     @ProblemResponses.Unavailable
     @GetMapping(path = "/evaluations/{id}")
     public ModelEvaluationResponse findById(@PathVariable long id) {
-        return ModelEvaluationResponse.fromDomain(this.modelEvaluationService.findById(id));
+        return ModelEvaluationResponse.fromDomain(this.modelEvaluationQuery.findById(id));
     }
 }
