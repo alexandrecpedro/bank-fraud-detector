@@ -9,15 +9,10 @@ public record PageQuery(
     int size,
     EAnalysisSortField analysisSortField,
     boolean ascending) {
-    public static final int MAX_SIZE = 100;
+    public static final int MAX_SIZE = PageWindow.MAX_SIZE;
 
     public PageQuery {
-        if (page < 1) {
-            throw new IllegalArgumentException("Page cannot be zero / negative!");
-        }
-        if (size < 1 || size > MAX_SIZE) {
-            throw new IllegalArgumentException("Size must be between 1 and " + MAX_SIZE + "!");
-        }
+        new PageWindow(page, size); // same page and size invariants
         Objects.requireNonNull(analysisSortField, "Sort field is required!");
     }
 }
