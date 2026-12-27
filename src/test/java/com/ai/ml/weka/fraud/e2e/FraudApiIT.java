@@ -15,16 +15,20 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.openpdf.text.pdf.PdfReader;
+import org.openpdf.text.pdf.parser.PdfTextExtractor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.client.RestTestClient;
 
+import java.io.IOException;
 import java.time.Duration;
 import java.util.List;
 import java.util.Objects;
@@ -41,6 +45,7 @@ public class FraudApiIT {
     private static final String PREDICTIONS = "/api/v1/fraud/predictions";
     private static final String ANALYSES = "/api/v1/fraud/analyses";
     private static final String TRAINING = "/api/v1/fraud/model/training";
+    private static final String REPORT = "/api/v1/fraud/report";
     private static final double THRESHOLD = 0.5;
 
     @Autowired
@@ -143,6 +148,37 @@ public class FraudApiIT {
             .expectHeader().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON);
     }
 
+    @Test
+    void downloadsReportBuiltFromStoredData() throws IOException {
+        predict(5000.0, EOrigin.INTERNATIONAL);
+        predict(200.0, EOrigin.DOMESTIC);
+        predict(25000.0, EOrigin.DOMESTIC);
+        int totalExamples = this.jdbcClient
+            .sql("SELECT total_examples FROM model_evaluation ORDER BY evaluated_at DESC LIMIT 1")
+            .query(Integer.class)
+            .single();
+
+        byte[] pdf = this.client.get().uri(REPORT)
+            .exchange()
+            .expectStatus().isOk()
+            .expectHeader().contentType(MediaType.APPLICATION_PDF)
+            .expectHeader().valueEquals(HttpHeaders.CONTENT_DISPOSITION,
+                "attachment; filename=\"fraud-report.pdf\"")
+            .expectBody(byte[].class)
+            .returnResult()
+            .getResponseBody();
+
+        assertThat(textWithoutSpaces(pdf)).contains(
+            "Totalexamples" + totalExamples,
+            "Totalanalyses3",
+            "Totalfrauds2",
+            "5000.00",
+            "25000.00",
+            "200.00",
+            "INTERNATIONAL",
+            "AMOUNT_ABOVE_LIMIT");
+    }
+
     private ETrainingStatus trainingStatus() {
         ModelTrainingResponse response = client.get().uri(TRAINING)
             .exchange()
@@ -173,6 +209,17 @@ public class FraudApiIT {
             })
             .returnResult()
             .getResponseBody();
+    }
+
+    private static String textWithoutSpaces(byte[] pdf) throws IOException {
+        try (PdfReader reader = new PdfReader(pdf)) {
+            PdfTextExtractor extractor = new PdfTextExtractor(reader);
+            StringBuilder text = new StringBuilder();
+            for (int page = 1; page <= reader.getNumberOfPages(); page++) {
+                text.append(extractor.getTextFromPage(page));
+            }
+            return text.toString().replaceAll("\\s", "");
+        }
     }
 
     private record TransactionPayload(double amount, EOrigin origin) {
