@@ -1,6 +1,7 @@
 package com.ai.ml.weka.fraud.presentation.rest.controller;
 
-import com.ai.ml.weka.fraud.application.service.ModelTrainingService;
+import com.ai.ml.weka.fraud.application.port.in.IModelTrainer;
+import com.ai.ml.weka.fraud.application.port.in.IModelTrainingStatusQuery;
 import com.ai.ml.weka.fraud.presentation.rest.documentation.ProblemResponses;
 import com.ai.ml.weka.fraud.presentation.rest.response.ModelTrainingResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -20,10 +21,13 @@ import java.net.URI;
 public class ModelTrainingController {
     static final String PATH = "/api/v1/fraud/model/training";
 
-    private final ModelTrainingService modelTrainingService;
+    private final IModelTrainer modelTrainer;
+    private final IModelTrainingStatusQuery modelTrainingStatusQuery;
 
-    public ModelTrainingController(ModelTrainingService modelTrainingService) {
-        this.modelTrainingService = modelTrainingService;
+    public ModelTrainingController(IModelTrainer modelTrainer,
+                                   IModelTrainingStatusQuery modelTrainingStatusQuery) {
+        this.modelTrainer = modelTrainer;
+        this.modelTrainingStatusQuery = modelTrainingStatusQuery;
     }
 
     @Operation(summary = "Start a model training in background")
@@ -31,7 +35,7 @@ public class ModelTrainingController {
     @ProblemResponses.Conflict
     @PostMapping
     public ResponseEntity<ModelTrainingResponse> startTraining() {
-        this.modelTrainingService.startTraining();
+        this.modelTrainer.startTraining();
         return ResponseEntity.accepted()
             .location(URI.create(PATH))
             .body(currentStatus());
@@ -45,6 +49,6 @@ public class ModelTrainingController {
     }
 
     private ModelTrainingResponse currentStatus() {
-        return new ModelTrainingResponse(this.modelTrainingService.getTrainingStatus());
+        return new ModelTrainingResponse(this.modelTrainingStatusQuery.getTrainingStatus());
     }
 }

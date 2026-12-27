@@ -1,6 +1,7 @@
 package com.ai.ml.weka.fraud.presentation.rest.controller;
 
-import com.ai.ml.weka.fraud.application.service.ModelTrainingService;
+import com.ai.ml.weka.fraud.application.port.in.IModelTrainer;
+import com.ai.ml.weka.fraud.application.port.in.IModelTrainingStatusQuery;
 import com.ai.ml.weka.fraud.domain.exception.TrainingInProgressException;
 import com.ai.ml.weka.fraud.domain.model.training.ETrainingStatus;
 import com.ai.ml.weka.fraud.presentation.rest.exception.ApiExceptionHandler;
@@ -16,27 +17,28 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 public class ModelTrainingControllerTest {
     private static final String PATH = "/api/v1/fraud/model/training";
 
-    private final ModelTrainingService modelTrainingService = mock(ModelTrainingService.class);
+    private final IModelTrainer modelTrainer = mock(IModelTrainer.class);
+    private final IModelTrainingStatusQuery modelTrainingStatusQuery = mock(IModelTrainingStatusQuery.class);
     private final MockMvc mockMvc = MockMvcBuilders
-        .standaloneSetup(new ModelTrainingController(this.modelTrainingService))
+        .standaloneSetup(new ModelTrainingController(this.modelTrainer, this.modelTrainingStatusQuery))
         .setControllerAdvice(new ApiExceptionHandler())
         .build();
 
     @Test
     void acceptsATrainingRequest() throws Exception {
-        when(this.modelTrainingService.getTrainingStatus()).thenReturn(ETrainingStatus.TRAINING);
+        when(this.modelTrainingStatusQuery.getTrainingStatus()).thenReturn(ETrainingStatus.TRAINING);
 
         this.mockMvc.perform(post(PATH))
             .andExpect(status().isAccepted())
             .andExpect(header().string("Location", PATH))
             .andExpect(jsonPath("$.status").value("TRAINING"));
 
-        verify(this.modelTrainingService).startTraining();
+        verify(this.modelTrainer).startTraining();
     }
 
     @Test
     void reportsConflictWhileATrainingIsRunning() throws Exception {
-        doThrow(new TrainingInProgressException()).when(this.modelTrainingService).startTraining();
+        doThrow(new TrainingInProgressException()).when(this.modelTrainer).startTraining();
 
         this.mockMvc.perform(post(PATH))
             .andExpect(status().isConflict())
@@ -45,7 +47,7 @@ public class ModelTrainingControllerTest {
 
     @Test
     void returnsTheTrainingStatus() throws Exception {
-        when(this.modelTrainingService.getTrainingStatus()).thenReturn(ETrainingStatus.READY);
+        when(this.modelTrainingStatusQuery.getTrainingStatus()).thenReturn(ETrainingStatus.READY);
 
         this.mockMvc.perform(get(PATH))
             .andExpect(status().isOk())
