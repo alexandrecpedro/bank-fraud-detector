@@ -2,6 +2,8 @@ package com.ai.ml.weka.fraud.application.service;
 
 import com.ai.ml.weka.fraud.application.port.IFraudAnalysisRepository;
 import com.ai.ml.weka.fraud.application.port.IFraudDetector;
+import com.ai.ml.weka.fraud.application.port.in.IFraudAnalysisQuery;
+import com.ai.ml.weka.fraud.application.port.in.IFraudAnalyzer;
 import com.ai.ml.weka.fraud.domain.exception.AnalysisNotFoundException;
 import com.ai.ml.weka.fraud.domain.model.analysis.*;
 import com.ai.ml.weka.fraud.domain.model.Transaction;
@@ -20,7 +22,7 @@ import java.util.Optional;
 import java.util.stream.Stream;
 
 @Service
-public class FraudAnalysisService {
+public class FraudAnalysisService implements IFraudAnalyzer, IFraudAnalysisQuery {
     private static final Logger log = LoggerFactory.getLogger(FraudAnalysisService.class);
     private static final String INFERENCE_TIMER = "fraud.inference";
     private static final String PREDICTIONS_COUNTER = "fraud.predictions";
@@ -50,6 +52,7 @@ public class FraudAnalysisService {
         this.clock = clock;
     }
 
+    @Override
     public FraudVerdict analyze(Transaction transaction) {
         log.debug("Starting inference: origin={}", transaction.origin());
         double probability = this.inferenceTimer.record(() -> this.fraudDetector.fraudProbability(transaction));
@@ -81,10 +84,12 @@ public class FraudAnalysisService {
         }
     }
 
+    @Override
     public PagedResult<FraudAnalysis> findAnalyses(FraudAnalysisFilter fraudAnalysisFilter, PageQuery pageQuery) {
         return this.analysisRepository.find(fraudAnalysisFilter, pageQuery);
     }
 
+    @Override
     public FraudAnalysis findAnalysisById(long id) {
         return this.analysisRepository.findById(id)
             .orElseThrow(() -> new AnalysisNotFoundException(id));
