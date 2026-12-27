@@ -7,6 +7,7 @@ import com.ai.ml.weka.fraud.presentation.rest.response.FraudAnalysisResponse;
 import com.ai.ml.weka.fraud.presentation.rest.response.FraudPredictionResponse;
 import com.ai.ml.weka.fraud.presentation.rest.response.ModelTrainingResponse;
 import com.ai.ml.weka.fraud.presentation.rest.response.PagedResponse;
+import com.ai.ml.weka.fraud.support.TestcontainersConfiguration;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;

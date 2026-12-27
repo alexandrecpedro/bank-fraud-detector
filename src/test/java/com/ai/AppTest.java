@@ -1,6 +1,6 @@
 package com.ai;
 
-import com.ai.ml.weka.fraud.e2e.TestcontainersConfiguration;
+import com.ai.ml.weka.fraud.support.TestcontainersConfiguration;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;

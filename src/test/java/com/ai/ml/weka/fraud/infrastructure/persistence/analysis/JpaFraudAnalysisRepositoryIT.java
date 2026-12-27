@@ -9,7 +9,7 @@ import com.ai.ml.weka.fraud.domain.model.analysis.FraudAnalysis;
 import com.ai.ml.weka.fraud.domain.model.analysis.FraudAnalysisFilter;
 import com.ai.ml.weka.fraud.domain.model.paging.PageQuery;
 import com.ai.ml.weka.fraud.domain.model.paging.PagedResult;
-import com.ai.ml.weka.fraud.e2e.TestcontainersConfiguration;
+import com.ai.ml.weka.fraud.support.TestcontainersConfiguration;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
