@@ -1,6 +1,6 @@
 package com.ai.ml.weka.fraud.infrastructure.config;
 
-import com.ai.ml.weka.fraud.application.service.ModelTrainingService;
+import com.ai.ml.weka.fraud.application.port.in.IModelTrainer;
 import com.ai.ml.weka.fraud.domain.exception.TrainingInProgressException;
 import org.jspecify.annotations.NonNull;
 import org.slf4j.Logger;
@@ -12,16 +12,16 @@ import org.springframework.stereotype.Component;
 @Component
 public class ModelTrainingRunner implements ApplicationRunner {
     private static final Logger log = LoggerFactory.getLogger(ModelTrainingRunner.class);
-    private final ModelTrainingService modelTrainingService;
+    private final IModelTrainer modelTrainer;
 
-    public ModelTrainingRunner(ModelTrainingService modelTrainingService) {
-        this.modelTrainingService = modelTrainingService;
+    public ModelTrainingRunner(IModelTrainer modelTrainer) {
+        this.modelTrainer = modelTrainer;
     }
 
     @Override
     public void run(@NonNull ApplicationArguments args) {
         try {
-            this.modelTrainingService.startTraining();
+            this.modelTrainer.startTraining();
         } catch (TrainingInProgressException ex) {
             log.info("Startup training skipped: {}", ex.getMessage());
         }
