@@ -1,6 +1,7 @@
 package com.ai.ml.weka.fraud.presentation.rest.controller;
 
-import com.ai.ml.weka.fraud.application.service.FraudAnalysisService;
+import com.ai.ml.weka.fraud.application.port.in.IFraudAnalysisQuery;
+import com.ai.ml.weka.fraud.application.port.in.IFraudAnalyzer;
 import com.ai.ml.weka.fraud.domain.model.Transaction;
 import com.ai.ml.weka.fraud.domain.model.analysis.FraudVerdict;
 import com.ai.ml.weka.fraud.presentation.rest.documentation.ProblemResponses;
@@ -27,10 +28,12 @@ import org.springframework.web.bind.annotation.*;
 public class BankFraudDetectionController {
     private static final Logger log = LoggerFactory.getLogger(BankFraudDetectionController.class);
 
-    private final FraudAnalysisService fraudAnalysisService;
+    private final IFraudAnalyzer fraudAnalyzer;
+    private final IFraudAnalysisQuery fraudAnalysisQuery;
 
-    public BankFraudDetectionController(FraudAnalysisService fraudAnalysisService) {
-        this.fraudAnalysisService = fraudAnalysisService;
+    public BankFraudDetectionController(IFraudAnalyzer fraudAnalyzer, IFraudAnalysisQuery fraudAnalysisQuery) {
+        this.fraudAnalyzer = fraudAnalyzer;
+        this.fraudAnalysisQuery = fraudAnalysisQuery;
     }
 
     @Operation(summary = "Classify a transaction")
@@ -53,7 +56,7 @@ public class BankFraudDetectionController {
     public FraudPredictionResponse predictFraud(@Valid @RequestBody TransactionRequest request) {
         log.info("Starting inference...");
         Transaction transaction = request.toTransaction();
-        FraudVerdict fraudVerdict = this.fraudAnalysisService.analyze(transaction);
+        FraudVerdict fraudVerdict = this.fraudAnalyzer.analyze(transaction);
         log.debug("Prediction response ready: fraud={}", fraudVerdict.isFraud());
         return FraudPredictionResponse.from(transaction, fraudVerdict);
     }
@@ -67,7 +70,7 @@ public class BankFraudDetectionController {
         @Valid @ParameterObject AnalysisSearchRequest request
     ) {
         return PagedResponse.fromDomain(
-            this.fraudAnalysisService.findAnalyses(request.toFilter(), request.toPageQuery()),
+            this.fraudAnalysisQuery.findAnalyses(request.toFilter(), request.toPageQuery()),
             FraudAnalysisResponse::fromDomain);
     }
 
@@ -78,6 +81,6 @@ public class BankFraudDetectionController {
     @ProblemResponses.Unavailable
     @GetMapping(path = "/analyses/{id}")
     public FraudAnalysisResponse findAnalysisById(@PathVariable long id) {
-        return FraudAnalysisResponse.fromDomain(this.fraudAnalysisService.findAnalysisById(id));
+        return FraudAnalysisResponse.fromDomain(this.fraudAnalysisQuery.findAnalysisById(id));
     }
 }

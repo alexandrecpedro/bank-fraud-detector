@@ -1,6 +1,7 @@
 package com.ai.ml.weka.fraud.presentation.rest.controller;
 
-import com.ai.ml.weka.fraud.application.service.FraudAnalysisService;
+import com.ai.ml.weka.fraud.application.port.in.IFraudAnalysisQuery;
+import com.ai.ml.weka.fraud.application.port.in.IFraudAnalyzer;
 import com.ai.ml.weka.fraud.domain.exception.AnalysisNotFoundException;
 import com.ai.ml.weka.fraud.domain.exception.FraudDetectionException;
 import com.ai.ml.weka.fraud.domain.exception.ModelNotReadyException;
@@ -49,16 +50,17 @@ public class BankFraudDetectionControllerTest {
         1L, new Transaction(5000, EOrigin.INTERNATIONAL), true, Instant.parse("2026-01-01T10:00:00Z"),
         PROBABILITY, List.of(EFraudReason.MODEL, EFraudReason.AMOUNT_ABOVE_LIMIT));
 
-    private final FraudAnalysisService analysisService = mock(FraudAnalysisService.class);
+    private final IFraudAnalyzer fraudAnalyzer = mock(IFraudAnalyzer.class);
+    private final IFraudAnalysisQuery fraudAnalysisQuery = mock(IFraudAnalysisQuery.class);
     private final MockMvc mockMvc = MockMvcBuilders
-            .standaloneSetup(new BankFraudDetectionController(analysisService))
-            .setControllerAdvice(new ApiExceptionHandler())
-            .build();
+        .standaloneSetup(new BankFraudDetectionController(fraudAnalyzer, fraudAnalysisQuery))
+        .setControllerAdvice(new ApiExceptionHandler())
+        .build();
 
     @ParameterizedTest
     @MethodSource("verdicts")
     void returnsPrediction(List<EFraudReason> reasons, boolean isFraud) throws Exception {
-        when(analysisService.analyze(any())).thenReturn(new FraudVerdict(reasons, PROBABILITY));
+        when(fraudAnalyzer.analyze(any())).thenReturn(new FraudVerdict(reasons, PROBABILITY));
 
         mockMvc.perform(post(PREDICTIONS)
                 .contentType(MediaType.APPLICATION_JSON)
@@ -78,7 +80,7 @@ public class BankFraudDetectionControllerTest {
 
     @Test
     void returnsAPageOfAnalyses() throws Exception {
-        when(analysisService.findAnalyses(any(), any()))
+        when(fraudAnalysisQuery.findAnalyses(any(), any()))
             .thenReturn(new PagedResult<>(List.of(ANALYSIS), 1, 20, 1));
 
         mockMvc.perform(get(ANALYSES))
@@ -89,7 +91,7 @@ public class BankFraudDetectionControllerTest {
 
     @Test
     void returnsAnAnalysisById() throws Exception {
-        when(analysisService.findAnalysisById(1L)).thenReturn(ANALYSIS);
+        when(fraudAnalysisQuery.findAnalysisById(1L)).thenReturn(ANALYSIS);
 
         mockMvc.perform(get(ANALYSES + "/1"))
             .andExpect(status().isOk())
@@ -132,7 +134,7 @@ public class BankFraudDetectionControllerTest {
 
     @Test
     void reportsAnUnknownAnalysisAsNotFound() throws Exception {
-        when(analysisService.findAnalysisById(99L)).thenThrow(new AnalysisNotFoundException(99));
+        when(fraudAnalysisQuery.findAnalysisById(99L)).thenThrow(new AnalysisNotFoundException(99));
 
         mockMvc.perform(get(ANALYSES + "/99"))
             .andExpect(status().isNotFound())
@@ -142,7 +144,7 @@ public class BankFraudDetectionControllerTest {
     @ParameterizedTest
     @MethodSource("predictionFailures")
     void reportsPredictionFailures(RuntimeException failure, HttpStatus expected, String detail) throws Exception {
-        when(analysisService.analyze(any())).thenThrow(failure);
+        when(fraudAnalyzer.analyze(any())).thenThrow(failure);
 
         mockMvc.perform(post(PREDICTIONS).contentType(MediaType.APPLICATION_JSON).content(PAYLOAD))
             .andExpect(status().is(expected.value()))
@@ -162,7 +164,7 @@ public class BankFraudDetectionControllerTest {
     @ParameterizedTest
     @MethodSource("databaseFailures")
     void reportsServiceUnavailableWhenTheDatabaseIsDown(RuntimeException failure) throws Exception {
-        when(analysisService.findAnalyses(any(), any())).thenThrow(failure);
+        when(fraudAnalysisQuery.findAnalyses(any(), any())).thenThrow(failure);
 
         mockMvc.perform(get(ANALYSES))
             .andExpect(status().isServiceUnavailable());
@@ -178,7 +180,7 @@ public class BankFraudDetectionControllerTest {
 
     @Test
     void reportsOtherJpaFailuresAsInternalError() throws Exception {
-        when(analysisService.findAnalyses(any(), any())).thenThrow(jpaFailure("42P01"));
+        when(fraudAnalysisQuery.findAnalyses(any(), any())).thenThrow(jpaFailure("42P01"));
 
         mockMvc.perform(get(ANALYSES))
             .andExpect(status().isInternalServerError());
