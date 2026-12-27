@@ -40,6 +40,7 @@
     <objenesis.version>3.6</objenesis.version>
     <org-json.version>20261213</org-json.version>
     <jacoco.version>0.8.16</jacoco.version>
+    <openpdf.version>4.0.1</openpdf.version>
   </properties>
 
   <dependencyManagement>
@@ -124,6 +125,13 @@
       <groupId>org.springdoc</groupId>
       <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
       <version>3.3.1</version>
+    </dependency>
+
+    <!-- PDF report -->
+    <dependency>
+      <groupId>com.github.librepdf</groupId>
+      <artifactId>openpdf</artifactId>
+      <version>${openpdf.version}</version>
     </dependency>
 
     <dependency>
