@@ -1,8 +1,8 @@
 package com.ai.ml.weka.fraud.application.service;
 
-import com.ai.ml.weka.fraud.application.port.IFraudAnalysisRepository;
-import com.ai.ml.weka.fraud.application.port.IModelEvaluationRepository;
-import com.ai.ml.weka.fraud.application.port.IReportGenerator;
+import com.ai.ml.weka.fraud.application.port.out.IFraudAnalysisRepository;
+import com.ai.ml.weka.fraud.application.port.out.IModelEvaluationRepository;
+import com.ai.ml.weka.fraud.application.port.out.IReportGenerator;
 import com.ai.ml.weka.fraud.application.port.in.IFraudReportQuery;
 import com.ai.ml.weka.fraud.domain.exception.ModelEvaluationNotFoundException;
 import com.ai.ml.weka.fraud.domain.model.analysis.EAnalysisSortField;

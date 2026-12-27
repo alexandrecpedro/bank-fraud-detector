@@ -1,6 +1,6 @@
 package com.ai.ml.weka.fraud.application.service;
 
-import com.ai.ml.weka.fraud.application.port.IFraudDetector;
+import com.ai.ml.weka.fraud.application.port.out.IFraudDetector;
 import com.ai.ml.weka.fraud.application.port.in.IModelEvaluationRecorder;
 import com.ai.ml.weka.fraud.domain.exception.FraudDetectionException;
 import com.ai.ml.weka.fraud.domain.exception.TrainingInProgressException;

@@ -1,6 +1,6 @@
 package com.ai.ml.weka.fraud.infrastructure.persistence.evaluation;
 
-import com.ai.ml.weka.fraud.application.port.IModelEvaluationRepository;
+import com.ai.ml.weka.fraud.application.port.out.IModelEvaluationRepository;
 import com.ai.ml.weka.fraud.domain.model.paging.PageWindow;
 import com.ai.ml.weka.fraud.domain.model.paging.PagedResult;
 import com.ai.ml.weka.fraud.domain.model.training.ModelEvaluationSnapshot;

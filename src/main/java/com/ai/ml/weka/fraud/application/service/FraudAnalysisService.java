@@ -1,7 +1,7 @@
 package com.ai.ml.weka.fraud.application.service;
 
-import com.ai.ml.weka.fraud.application.port.IFraudAnalysisRepository;
-import com.ai.ml.weka.fraud.application.port.IFraudDetector;
+import com.ai.ml.weka.fraud.application.port.out.IFraudAnalysisRepository;
+import com.ai.ml.weka.fraud.application.port.out.IFraudDetector;
 import com.ai.ml.weka.fraud.application.port.in.IFraudAnalysisQuery;
 import com.ai.ml.weka.fraud.application.port.in.IFraudAnalyzer;
 import com.ai.ml.weka.fraud.domain.exception.AnalysisNotFoundException;

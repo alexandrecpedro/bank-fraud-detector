@@ -1,6 +1,6 @@
 package com.ai.ml.weka.fraud.infrastructure.persistence.training;
 
-import com.ai.ml.weka.fraud.application.port.ITrainingDatasetRepository;
+import com.ai.ml.weka.fraud.application.port.out.ITrainingDatasetRepository;
 import com.ai.ml.weka.fraud.domain.model.training.TrainingDataset;
 import org.springframework.stereotype.Repository;
 

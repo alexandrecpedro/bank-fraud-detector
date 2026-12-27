@@ -1,6 +1,6 @@
 package com.ai.ml.weka.fraud.infrastructure.report;
 
-import com.ai.ml.weka.fraud.application.port.IReportGenerator;
+import com.ai.ml.weka.fraud.application.port.out.IReportGenerator;
 import com.ai.ml.weka.fraud.domain.exception.FraudDetectionException;
 import com.ai.ml.weka.fraud.domain.model.analysis.FraudAnalysis;
 import com.ai.ml.weka.fraud.domain.model.report.FraudReport;

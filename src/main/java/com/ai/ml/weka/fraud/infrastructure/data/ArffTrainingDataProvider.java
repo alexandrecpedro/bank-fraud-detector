@@ -1,6 +1,6 @@
 package com.ai.ml.weka.fraud.infrastructure.data;
 
-import com.ai.ml.weka.fraud.application.port.ITrainingDataSource;
+import com.ai.ml.weka.fraud.application.port.out.ITrainingDataSource;
 import com.ai.ml.weka.fraud.domain.model.training.TrainingExample;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;

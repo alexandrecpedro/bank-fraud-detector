@@ -1,7 +1,7 @@
 package com.ai.ml.weka.fraud.infrastructure.weka;
 
-import com.ai.ml.weka.fraud.application.port.IFraudDetector;
-import com.ai.ml.weka.fraud.application.port.ITrainingDataProvider;
+import com.ai.ml.weka.fraud.application.port.out.IFraudDetector;
+import com.ai.ml.weka.fraud.application.port.out.ITrainingDataProvider;
 import com.ai.ml.weka.fraud.domain.exception.FraudDetectionException;
 import com.ai.ml.weka.fraud.domain.exception.ModelNotReadyException;
 import com.ai.ml.weka.fraud.domain.model.Transaction;

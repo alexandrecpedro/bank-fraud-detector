@@ -1,8 +1,8 @@
 package com.ai.ml.weka.fraud.application.service;
 
-import com.ai.ml.weka.fraud.application.port.ITrainingDataProvider;
-import com.ai.ml.weka.fraud.application.port.ITrainingDataSource;
-import com.ai.ml.weka.fraud.application.port.ITrainingDatasetRepository;
+import com.ai.ml.weka.fraud.application.port.out.ITrainingDataProvider;
+import com.ai.ml.weka.fraud.application.port.out.ITrainingDataSource;
+import com.ai.ml.weka.fraud.application.port.out.ITrainingDatasetRepository;
 import com.ai.ml.weka.fraud.domain.model.training.TrainingDataset;
 import com.ai.ml.weka.fraud.domain.model.training.TrainingExample;
 import org.slf4j.Logger;

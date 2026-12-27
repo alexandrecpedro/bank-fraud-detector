@@ -1,6 +1,6 @@
 package com.ai.ml.weka.fraud.infrastructure.data;
 
-import com.ai.ml.weka.fraud.application.port.ITrainingDataProvider;
+import com.ai.ml.weka.fraud.application.port.out.ITrainingDataProvider;
 import com.ai.ml.weka.fraud.domain.model.EOrigin;
 import com.ai.ml.weka.fraud.domain.model.training.TrainingExample;
 
