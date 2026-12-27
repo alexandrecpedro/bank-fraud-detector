@@ -121,7 +121,7 @@ curl -X POST http://localhost:8080/api/v1/fraud/predictions \
 
 A transaction is fraud when the model or any rule says so. `reasons` is empty for a legitimate one.
 
-`fraudProbability` (0 to 1) is the estimate of the model alone, so a transaction flagged only by a rule can have a low value. It is not stored in the history.
+`fraudProbability` (0 to 1) is the estimate of the model alone, so a transaction flagged only by a rule can have a low value. The history keeps the probability and the reasons of each analysis; analyses stored before this was added have neither.
 
 | Reason | Meaning |
 |---|---|

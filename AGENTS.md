@@ -37,8 +37,10 @@ docker compose up -d --wait
 - File data is imported into the database before training: the file providers implement `ITrainingDataSource`, and `TrainingDatasetService` implements `ITrainingDataProvider`.
 - A dataset is identified by the checksum of its examples and imported only when it is absent; changed content creates a new dataset and the old ones are kept as history.
 - Training reads the stored examples ordered by `id` (their order matters to J48).
-- The model says fraud when its probability reaches `fraud.model.threshold` (`FraudThreshold`, above 0 up to 1, default 0.5); responses return it as `fraudProbability`, which is not persisted. The model evaluation does not apply the threshold.
-- A prediction is fraud when the model or any `IFraudRule` says so; `reasons` lists all of them (`EFraudReason`, names are part of the API contract) and is not persisted.
+- The model says fraud when its probability reaches `fraud.model.threshold` (`FraudThreshold`, above 0 up to 1, default 0.5); responses return it as `fraudProbability`. The model evaluation does not apply the threshold.
+- A prediction is fraud when the model or any `IFraudRule` says so; `reasons` lists all of them (`EFraudReason`, names are part of the API contract).
+- `fraudProbability` and `reasons` are stored with each analysis and returned by the history endpoints; analyses stored before migration `V5` have a null probability and no reasons. Reasons live in a child table without a `CHECK` on their names and are read in the enum declaration order.
+- The analysis time comes from an injected `Clock` (`ClockConfig`).
 - A new fraud rule is a new `EFraudReason` value, a class implementing `IFraudRule` and a bean in `FraudRulesConfig`; settings live under `fraud.rules.*`.
 - `record` for domain and DTOs; invariants in the compact constructor.
 - Training robustness: an invalid dataset row is skipped with a `warn`; a missing column, a non-numeric `amount` or the absence of one of the classes (fraud and legitimate) rejects the training.
