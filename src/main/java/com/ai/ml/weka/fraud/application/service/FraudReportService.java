@@ -3,6 +3,7 @@ package com.ai.ml.weka.fraud.application.service;
 import com.ai.ml.weka.fraud.application.port.IFraudAnalysisRepository;
 import com.ai.ml.weka.fraud.application.port.IModelEvaluationRepository;
 import com.ai.ml.weka.fraud.application.port.IReportGenerator;
+import com.ai.ml.weka.fraud.application.port.in.IFraudReportQuery;
 import com.ai.ml.weka.fraud.domain.exception.ModelEvaluationNotFoundException;
 import com.ai.ml.weka.fraud.domain.model.analysis.EAnalysisSortField;
 import com.ai.ml.weka.fraud.domain.model.analysis.FraudAnalysis;
@@ -17,7 +18,7 @@ import java.time.Clock;
 
 /** Builds the fraud report from what is stored; nothing is recalculated. */
 @Service
-public class FraudReportService {
+public class FraudReportService implements IFraudReportQuery {
     static final int RECENT_ANALYSES_LIMIT = 50;
 
     private static final FraudAnalysisFilter ALL_ANALYSES =
@@ -45,6 +46,7 @@ public class FraudReportService {
         this.clock = clock;
     }
 
+    @Override
     public byte[] generateReport() {
         return this.reportGenerator.generateReport(this.buildReport());
     }
