@@ -3,30 +3,44 @@ package com.ai.ml.weka.fraud.application.service;
 import com.ai.ml.weka.fraud.application.port.IModelEvaluationRepository;
 import com.ai.ml.weka.fraud.application.port.IModelEvaluator;
 import com.ai.ml.weka.fraud.domain.exception.ModelEvaluationNotFoundException;
+import com.ai.ml.weka.fraud.domain.model.paging.PageWindow;
+import com.ai.ml.weka.fraud.domain.model.paging.PagedResult;
 import com.ai.ml.weka.fraud.domain.model.training.ModelEvaluationSnapshot;
 import org.springframework.stereotype.Service;
 
-import java.time.Instant;
+import java.time.Clock;
 
 @Service
 public class ModelEvaluationService {
     private final IModelEvaluator modelEvaluator;
     private final IModelEvaluationRepository modelEvaluationRepository;
+    private final Clock clock;
 
     public ModelEvaluationService(IModelEvaluator modelEvaluator,
-                                  IModelEvaluationRepository modelEvaluationRepository) {
+                                  IModelEvaluationRepository modelEvaluationRepository,
+                                  Clock clock) {
         this.modelEvaluator = modelEvaluator;
         this.modelEvaluationRepository = modelEvaluationRepository;
+        this.clock = clock;
     }
 
     public ModelEvaluationSnapshot evaluateAndSave() {
         ModelEvaluationSnapshot snapshot =
-            new ModelEvaluationSnapshot(Instant.now(), this.modelEvaluator.evaluate());
+            new ModelEvaluationSnapshot(this.clock.instant(), this.modelEvaluator.evaluate());
         return this.modelEvaluationRepository.save(snapshot);
     }
 
     public ModelEvaluationSnapshot findLatest() {
         return this.modelEvaluationRepository.findLatest()
             .orElseThrow(ModelEvaluationNotFoundException::new);
+    }
+
+    public ModelEvaluationSnapshot findById(long id) {
+        return this.modelEvaluationRepository.findById(id)
+            .orElseThrow(() -> new ModelEvaluationNotFoundException(id));
+    }
+
+    public PagedResult<ModelEvaluationSnapshot> findAll(PageWindow pageWindow) {
+        return this.modelEvaluationRepository.findAll(pageWindow);
     }
 }

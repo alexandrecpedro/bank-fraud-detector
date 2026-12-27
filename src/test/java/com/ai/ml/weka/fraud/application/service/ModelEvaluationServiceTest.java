@@ -4,11 +4,16 @@ import com.ai.ml.weka.fraud.application.port.IModelEvaluationRepository;
 import com.ai.ml.weka.fraud.application.port.IModelEvaluator;
 import com.ai.ml.weka.fraud.domain.exception.FraudDetectionException;
 import com.ai.ml.weka.fraud.domain.exception.ModelEvaluationNotFoundException;
+import com.ai.ml.weka.fraud.domain.model.paging.PageWindow;
+import com.ai.ml.weka.fraud.domain.model.paging.PagedResult;
 import com.ai.ml.weka.fraud.domain.model.training.ModelEvaluation;
 import com.ai.ml.weka.fraud.domain.model.training.ModelEvaluationSnapshot;
 import org.junit.jupiter.api.Test;
 
+import java.time.Clock;
 import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -17,24 +22,27 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 public class ModelEvaluationServiceTest {
+    private static final Instant NOW = Instant.parse("2026-01-15T10:00:00Z");
+    private static final long ID = 7L;
+    private static final ModelEvaluation EVALUATION =
+        new ModelEvaluation(20, 10, 0.9, 0.6, 0.8, 0.9, 0.85, 7, 1, 11, 1);
+    private static final ModelEvaluationSnapshot SNAPSHOT =
+        new ModelEvaluationSnapshot(ID, NOW, EVALUATION);
+
     private final IModelEvaluator modelEvaluator = mock(IModelEvaluator.class);
     private final IModelEvaluationRepository modelEvaluationRepository = mock(IModelEvaluationRepository.class);
-    private final ModelEvaluationService modelEvaluationService =
-        new ModelEvaluationService(this.modelEvaluator, this.modelEvaluationRepository);
+    private final ModelEvaluationService modelEvaluationService = new ModelEvaluationService(
+        this.modelEvaluator, this.modelEvaluationRepository, Clock.fixed(NOW, ZoneOffset.UTC));
 
     @Test
     void savesTheEvaluationWithTheCurrentInstant() {
-        ModelEvaluation evaluation =
-            new ModelEvaluation(20, 10, 0.9, 0.6, 0.8, 0.9, 0.85, 7, 1, 11, 1);
-        when(this.modelEvaluator.evaluate()).thenReturn(evaluation);
+        when(this.modelEvaluator.evaluate()).thenReturn(EVALUATION);
         when(this.modelEvaluationRepository.save(any()))
             .thenAnswer(invocation -> invocation.getArgument(0));
-        Instant before = Instant.now();
 
         ModelEvaluationSnapshot snapshot = this.modelEvaluationService.evaluateAndSave();
 
-        assertThat(snapshot.modelEvaluation()).isEqualTo(evaluation);
-        assertThat(snapshot.evaluatedAt()).isBetween(before, Instant.now());
+        assertThat(snapshot).isEqualTo(new ModelEvaluationSnapshot(NOW, EVALUATION));
         verify(this.modelEvaluationRepository).save(snapshot);
     }
 
@@ -50,11 +58,9 @@ public class ModelEvaluationServiceTest {
 
     @Test
     void findsTheLatestSavedEvaluation() {
-        ModelEvaluationSnapshot snapshot = new ModelEvaluationSnapshot(
-            Instant.now(), new ModelEvaluation(20, 10, 0.9, 0.6, 0.8, 0.9, 0.85, 7, 1, 11, 1));
-        when(this.modelEvaluationRepository.findLatest()).thenReturn(Optional.of(snapshot));
+        when(this.modelEvaluationRepository.findLatest()).thenReturn(Optional.of(SNAPSHOT));
 
-        assertThat(this.modelEvaluationService.findLatest()).isSameAs(snapshot);
+        assertThat(this.modelEvaluationService.findLatest()).isSameAs(SNAPSHOT);
         verifyNoInteractions(this.modelEvaluator);
     }
 
@@ -63,7 +69,36 @@ public class ModelEvaluationServiceTest {
         when(this.modelEvaluationRepository.findLatest()).thenReturn(Optional.empty());
 
         assertThatThrownBy(this.modelEvaluationService::findLatest)
-            .isInstanceOf(ModelEvaluationNotFoundException.class);
+            .isInstanceOf(ModelEvaluationNotFoundException.class)
+            .hasMessage("No model evaluation has been saved yet!");
+        verifyNoInteractions(this.modelEvaluator);
+    }
+
+    @Test
+    void findsASavedEvaluationById() {
+        when(this.modelEvaluationRepository.findById(ID)).thenReturn(Optional.of(SNAPSHOT));
+
+        assertThat(this.modelEvaluationService.findById(ID)).isSameAs(SNAPSHOT);
+        verifyNoInteractions(this.modelEvaluator);
+    }
+
+    @Test
+    void failsWhenTheIdDoesNotExist() {
+        when(this.modelEvaluationRepository.findById(ID)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> this.modelEvaluationService.findById(ID))
+            .isInstanceOf(ModelEvaluationNotFoundException.class)
+            .hasMessage("Model evaluation not found: " + ID);
+        verifyNoInteractions(this.modelEvaluator);
+    }
+
+    @Test
+    void findsAPageOfSavedEvaluations() {
+        PageWindow pageWindow = new PageWindow(1, 20);
+        PagedResult<ModelEvaluationSnapshot> page = new PagedResult<>(List.of(SNAPSHOT), 1, 20, 1);
+        when(this.modelEvaluationRepository.findAll(pageWindow)).thenReturn(page);
+
+        assertThat(this.modelEvaluationService.findAll(pageWindow)).isSameAs(page);
         verifyNoInteractions(this.modelEvaluator);
     }
 }
