@@ -2,6 +2,8 @@ package com.ai.ml.weka.fraud.application.service;
 
 import com.ai.ml.weka.fraud.application.port.IFraudDetector;
 import com.ai.ml.weka.fraud.application.port.in.IModelEvaluationRecorder;
+import com.ai.ml.weka.fraud.application.port.in.IModelTrainer;
+import com.ai.ml.weka.fraud.application.port.in.IModelTrainingStatusQuery;
 import com.ai.ml.weka.fraud.domain.exception.TrainingInProgressException;
 import com.ai.ml.weka.fraud.domain.model.training.ETrainingStatus;
 import org.slf4j.Logger;
@@ -13,7 +15,7 @@ import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.atomic.AtomicReference;
 
 @Service
-public class ModelTrainingService {
+public class ModelTrainingService implements IModelTrainer, IModelTrainingStatusQuery {
     private static final Logger log = LoggerFactory.getLogger(ModelTrainingService.class);
     private final IFraudDetector fraudDetector;
     private final IModelEvaluationRecorder modelEvaluationRecorder;
@@ -29,6 +31,7 @@ public class ModelTrainingService {
         this.executor = executor;
     }
 
+    @Override
     public void startTraining() {
         if (this.trainingStatusAtomicReference.getAndSet(ETrainingStatus.TRAINING) == ETrainingStatus.TRAINING) {
             throw new TrainingInProgressException();
@@ -42,6 +45,7 @@ public class ModelTrainingService {
         }
     }
 
+    @Override
     public ETrainingStatus getTrainingStatus() {
         return this.trainingStatusAtomicReference.get();
     }
