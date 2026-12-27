@@ -52,25 +52,25 @@ public class ModelEvaluationEntity {
     }
 
     static ModelEvaluationEntity fromDomain(ModelEvaluationSnapshot snapshot) {
-        ModelEvaluation evaluation = snapshot.evaluation();
-        ModelEvaluationEntity entity = new ModelEvaluationEntity();
-        entity.evaluatedAt = snapshot.evaluatedAt();
-        entity.totalExamples = evaluation.totalExamples();
-        entity.folds = evaluation.folds();
-        entity.accuracy = evaluation.accuracy();
-        entity.baselineAccuracy = evaluation.baselineAccuracy();
-        entity.precision = evaluation.precision();
-        entity.recall = evaluation.recall();
-        entity.f1Score = evaluation.f1Score();
-        entity.truePositives = evaluation.truePositives();
-        entity.falsePositives = evaluation.falsePositives();
-        entity.trueNegatives = evaluation.trueNegatives();
-        entity.falseNegatives = evaluation.falseNegatives();
-        return entity;
+        ModelEvaluation evaluation = snapshot.modelEvaluation();
+        ModelEvaluationEntity modelEvaluationEntity = new ModelEvaluationEntity();
+        modelEvaluationEntity.evaluatedAt = snapshot.evaluatedAt();
+        modelEvaluationEntity.totalExamples = evaluation.totalExamples();
+        modelEvaluationEntity.folds = evaluation.folds();
+        modelEvaluationEntity.accuracy = evaluation.accuracy();
+        modelEvaluationEntity.baselineAccuracy = evaluation.baselineAccuracy();
+        modelEvaluationEntity.precision = evaluation.precision();
+        modelEvaluationEntity.recall = evaluation.recall();
+        modelEvaluationEntity.f1Score = evaluation.f1Score();
+        modelEvaluationEntity.truePositives = evaluation.truePositives();
+        modelEvaluationEntity.falsePositives = evaluation.falsePositives();
+        modelEvaluationEntity.trueNegatives = evaluation.trueNegatives();
+        modelEvaluationEntity.falseNegatives = evaluation.falseNegatives();
+        return modelEvaluationEntity;
     }
 
     ModelEvaluationSnapshot toDomain() {
-        return new ModelEvaluationSnapshot(evaluatedAt, new ModelEvaluation(
+        return new ModelEvaluationSnapshot(id, evaluatedAt, new ModelEvaluation(
             totalExamples,
             folds,
             accuracy,

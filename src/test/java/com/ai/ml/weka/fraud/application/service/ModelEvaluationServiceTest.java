@@ -33,7 +33,7 @@ public class ModelEvaluationServiceTest {
 
         ModelEvaluationSnapshot snapshot = this.modelEvaluationService.evaluateAndSave();
 
-        assertThat(snapshot.evaluation()).isEqualTo(evaluation);
+        assertThat(snapshot.modelEvaluation()).isEqualTo(evaluation);
         assertThat(snapshot.evaluatedAt()).isBetween(before, Instant.now());
         verify(this.modelEvaluationRepository).save(snapshot);
     }

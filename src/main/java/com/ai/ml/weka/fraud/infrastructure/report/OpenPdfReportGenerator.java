@@ -144,11 +144,11 @@ public class OpenPdfReportGenerator implements IReportGenerator {
     }
 
     private static Function<ModelEvaluationSnapshot, String> count(ToIntFunction<ModelEvaluation> metric) {
-        return snapshot -> String.valueOf(metric.applyAsInt(snapshot.evaluation()));
+        return snapshot -> String.valueOf(metric.applyAsInt(snapshot.modelEvaluation()));
     }
 
     private static Function<ModelEvaluationSnapshot, String> ratio(Function<ModelEvaluation, Double> metric) {
-        return snapshot -> percentage(metric.apply(snapshot.evaluation()));
+        return snapshot -> percentage(metric.apply(snapshot.modelEvaluation()));
     }
 
     private static String format(Instant instant) {
