@@ -77,5 +77,6 @@ docker compose --profile app down           # keeps the database volume
 - The schema changes only through a new Flyway migration (`db/migration/V<n>__description.sql`); do not edit applied ones.
 - `transaction_origin` is a reference table: a new `EOrigin` value needs a migration that inserts it.
 - Tests use JUnit 5, AssertJ and Mockito; unit tests without a Spring context; controllers with `standaloneSetup`; same package as the class under test.
+- `ArchitectureTest` (ArchUnit, run by `./mvnw test`) enforces the layer dependencies, the absence of cycles between layers, the use of services only through ports, and the `I` (ports) and `E` (enums) prefixes; change the code to satisfy a rule, and change the rule only with an architecture decision. `application` may use only `java`, `domain`, `application`, SLF4J, Spring stereotypes and Micrometer instruments.
 - Versions are managed by Spring Boot; the ones pinned because of a CVE have a comment in `pom.xml`.
 - Never commit `.env`.

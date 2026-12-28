@@ -202,6 +202,8 @@ Docker must be running: the integration tests start their own PostgreSQL with Te
 
 `verify` runs the unit and integration tests and fails if JaCoCo coverage drops below 90% of lines or 80% of branches. The HTML report is written to `target/site/jacoco/index.html`.
 
+The architecture rules (layer dependencies, ports and naming) are checked by `ArchitectureTest` with ArchUnit, as part of the unit tests.
+
 Dependency vulnerability scan:
 
 ```sh
