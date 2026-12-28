@@ -107,6 +107,24 @@ docker compose up -d --wait
 | Health | http://localhost:8080/actuator/health |
 | Metrics | http://localhost:8080/actuator/metrics |
 
+### Run everything in Docker
+
+With the `app` profile, Compose also builds and starts the application, so only Docker is needed (no local JDK):
+
+```sh
+cp -n .env.example .env
+docker compose --profile app up -d --wait
+```
+
+The command returns when PostgreSQL and the application are healthy, and every `up` rebuilds the image, so the container runs the current code. The URLs above are the same.
+
+```sh
+docker compose --profile app logs -f app   # follow the application logs
+docker compose --profile app down          # stop; the database volume is kept
+```
+
+Without the profile only PostgreSQL starts, which leaves port 8080 free for `./mvnw spring-boot:run`. Ports are bound to `127.0.0.1`; change them with `APP_PORT` (application, profile only) and `DB_PORT` (database) in `.env`.
+
 ## API
 
 | Method | Path | Description |

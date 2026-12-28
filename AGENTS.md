@@ -12,6 +12,15 @@ docker compose up -d --wait
 ./mvnw spring-boot:run
 ```
 
+To run the application in Docker as well (no local JDK needed), use the Compose `app` profile; do not run it together with `./mvnw spring-boot:run`, both use port 8080:
+
+```sh
+docker compose --profile app up -d --wait   # rebuilds the image and waits until healthy
+docker compose --profile app down           # keeps the database volume
+```
+
+- Without the profile only PostgreSQL starts; host ports are bound to `127.0.0.1` and set by `APP_PORT` (default 8080) and `DB_PORT` (default 5432).
+- The `app` healthcheck calls `/actuator/health` through bash, because the JRE image has no `curl` or `wget`.
 - Swagger: http://localhost:8080/swagger-ui.html
 - Health and metrics: `/actuator/health`, `/actuator/metrics`
 - Tests: `./mvnw test` runs the unit tests and `AppTest`; `./mvnw verify` also runs the `*IT` tests. Both need Docker (Testcontainers), not the compose database.
