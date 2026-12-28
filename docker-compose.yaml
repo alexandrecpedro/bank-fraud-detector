@@ -1,7 +1,8 @@
+name: bank-fraud-detector
+
 services:
   postgres:
     image: postgres:18-alpine
-    container_name: bank-fraud-detector
     environment:
       POSTGRES_DB: ${DB_NAME:-bank_fraud}
       POSTGRES_USER: ${DB_USER:-bank_fraud}
@@ -15,6 +16,41 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+      start_period: 30s
+      start_interval: 1s
+
+  app:
+    # Only started with --profile app, so that "mvnw spring-boot:run" keeps port 8080 free.
+    profiles: [ app ]
+    build: .
+    image: bank-fraud-detector:latest
+    # Rebuilds on every "up" (cached layers), so the container never runs outdated code.
+    pull_policy: build
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${DB_NAME:-bank_fraud}
+      DB_USER: ${DB_USER:-bank_fraud}
+      DB_PASSWORD: ${DB_PASSWORD:-bank_fraud}
+    ports:
+      - "127.0.0.1:${APP_PORT:-8080}:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+        restart: true
+    healthcheck:
+      # The JRE image has neither curl nor wget, so bash asks the health endpoint directly.
+      test:
+        - CMD
+        - bash
+        - -c
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/8080 &&
+          printf 'GET /actuator/health HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 &&
+          head -n 1 <&3 | grep -q ' 200'
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 30s
+      start_interval: 2s
 
 volumes:
   postgres-data:
