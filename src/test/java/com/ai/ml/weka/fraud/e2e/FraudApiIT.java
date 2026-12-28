@@ -3,10 +3,7 @@ package com.ai.ml.weka.fraud.e2e;
 import com.ai.ml.weka.fraud.domain.model.EOrigin;
 import com.ai.ml.weka.fraud.domain.model.analysis.EFraudReason;
 import com.ai.ml.weka.fraud.domain.model.training.ETrainingStatus;
-import com.ai.ml.weka.fraud.presentation.rest.response.FraudAnalysisResponse;
-import com.ai.ml.weka.fraud.presentation.rest.response.FraudPredictionResponse;
-import com.ai.ml.weka.fraud.presentation.rest.response.ModelTrainingResponse;
-import com.ai.ml.weka.fraud.presentation.rest.response.PagedResponse;
+import com.ai.ml.weka.fraud.presentation.rest.response.*;
 import com.ai.ml.weka.fraud.support.TestcontainersConfiguration;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -46,6 +43,8 @@ public class FraudApiIT {
     private static final String ANALYSES = "/api/v1/fraud/analyses";
     private static final String TRAINING = "/api/v1/fraud/model/training";
     private static final String REPORT = "/api/v1/fraud/report";
+    private static final String LATEST_EVALUATION = "/api/v1/fraud/model/evaluation";
+    private static final String EVALUATIONS = "/api/v1/fraud/model/evaluations";
     private static final double THRESHOLD = 0.5;
 
     @Autowired
@@ -120,14 +119,18 @@ public class FraudApiIT {
 
     @ParameterizedTest
     @CsvSource({
-        "/999999, NOT_FOUND",
-        "?page=0, BAD_REQUEST",
-        "?size=101, BAD_REQUEST",
-        "'?sort=id,asc', BAD_REQUEST",
-        "?minAmount=10&maxAmount=1, BAD_REQUEST"
+        ANALYSES + "/999999, NOT_FOUND",
+        ANALYSES + "?page=0, BAD_REQUEST",
+        ANALYSES + "?size=101, BAD_REQUEST",
+        "'" + ANALYSES + "?sort=id,asc', BAD_REQUEST",
+        ANALYSES + "?minAmount=10&maxAmount=1, BAD_REQUEST",
+        EVALUATIONS + "/999999, NOT_FOUND",
+        EVALUATIONS + "/abc, BAD_REQUEST",
+        EVALUATIONS + "?page=0, BAD_REQUEST",
+        EVALUATIONS + "?size=101, BAD_REQUEST"
     })
-    void rejectsInvalidQuery(String suffix, HttpStatus status) {
-        this.client.get().uri(ANALYSES + suffix)
+    void rejectsInvalidQuery(String uri, HttpStatus status) {
+        this.client.get().uri(uri)
             .exchange()
             .expectStatus().isEqualTo(status)
             .expectHeader().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON);
@@ -179,6 +182,59 @@ public class FraudApiIT {
             "AMOUNT_ABOVE_LIMIT");
     }
 
+    @Test
+    void keepsEvaluationHistoryAcrossTrainings() {
+        ModelEvaluationResponse previous = latestEvaluation();
+
+        train();
+
+        ModelEvaluationResponse latest = latestEvaluation();
+        assertThat(latest.id()).isGreaterThan(previous.id());
+        assertThat(evaluations().content()).containsSubsequence(latest, previous);
+    }
+
+    @Test
+    void findsStoredEvaluationById() {
+        ModelEvaluationResponse stored = latestEvaluation();
+
+        this.client.get().uri(EVALUATIONS + "/{id}", stored.id())
+            .exchange()
+            .expectStatus().isOk()
+            .expectBody(ModelEvaluationResponse.class)
+            .isEqualTo(stored);
+    }
+
+    private void train() {
+        this.client.post().uri(TRAINING)
+            .exchange()
+            .expectStatus().isAccepted();
+        await().atMost(Duration.ofSeconds(30))
+            .until(() -> trainingStatus() == ETrainingStatus.READY);
+    }
+
+    private ModelEvaluationResponse latestEvaluation() {
+        ModelEvaluationResponse response = this.client.get().uri(LATEST_EVALUATION)
+            .exchange()
+            .expectStatus().isOk()
+            .expectBody(ModelEvaluationResponse.class)
+            .returnResult()
+            .getResponseBody();
+
+        return Objects.requireNonNull(response, "Evaluation response has no body!");
+    }
+
+    private PagedResponse<ModelEvaluationResponse> evaluations() {
+        PagedResponse<ModelEvaluationResponse> response = this.client.get().uri(EVALUATIONS)
+            .exchange()
+            .expectStatus().isOk()
+            .expectBody(new ParameterizedTypeReference<PagedResponse<ModelEvaluationResponse>>() {
+            })
+            .returnResult()
+            .getResponseBody();
+
+        return Objects.requireNonNull(response, "Evaluation history response has no body!");
+    }
+
     private ETrainingStatus trainingStatus() {
         ModelTrainingResponse response = client.get().uri(TRAINING)
             .exchange()
@@ -187,7 +243,7 @@ public class FraudApiIT {
             .returnResult()
             .getResponseBody();
 
-        return Objects.requireNonNull(response, "Training response has no body").status();
+        return Objects.requireNonNull(response, "Training response has no body!").status();
     }
 
     private FraudPredictionResponse predict(double amount, EOrigin origin) {
