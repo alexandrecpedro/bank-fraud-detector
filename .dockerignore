@@ -1,0 +1,10 @@
+# Deny everything and allow only what the Dockerfile copies, so secrets (.env),
+# build output and Git history never reach the build context.
+*
+
+!.mvn/
+!mvnw
+!pom.xml
+!src/
+
+**/.DS_Store
