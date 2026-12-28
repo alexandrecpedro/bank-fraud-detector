@@ -1,14 +1,15 @@
 # Suggested improvements
 
-Assessment from 2026-12-24.
+Assessment from 2026-12-24, updated on 2026-12-27.
 
 **Summary:** as Java engineering, this is a solid base for a study project. As data science, not yet: the pipeline works, but the metrics and predictions have no statistical value.
 
 ## What is done well
 
-- Separate layers with Weka behind ports; adding the ARFF and CSV sources did not touch the services.
+- Separate layers with input and output ports; adding the ARFF and CSV sources did not touch the services.
+- Evaluation history and a PDF report built only from stored data.
 - Domain invariants, errors as `ProblemDetail`, Flyway, metrics, model health check and OpenAPI.
-- Unit tests and an `AGENTS.md` that guides AI assistants.
+- Unit and end-to-end tests with a coverage gate, and an `AGENTS.md` that guides AI assistants.
 
 ## Where to start
 
@@ -37,7 +38,7 @@ When changing the data, update `transactions.arff` and `transactions.csv` togeth
 ## 3. Security
 
 - [ ] Add authentication: today, anyone who can reach the port can see the history.
-- [ ] Protect or cache `/api/v1/fraud/model/evaluation`, which retrains the model on every call.
+- [ ] Protect `POST /api/v1/fraud/model/training`: today anyone can start a training.
 - [ ] In production, disable Swagger and `/v3/api-docs`.
 
 ## 4. Engineering

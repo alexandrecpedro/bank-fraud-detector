@@ -14,12 +14,14 @@ REST API that classifies bank transactions as fraudulent or legitimate using a W
 - Analysis history with filters, pagination and sorting
 - Background model training; a failed retraining keeps the previous model
 - Model evaluation with cross-validation (accuracy, precision, recall, F1), compared with a `ZeroR` baseline
+- Evaluation history, to follow the model across trainings
+- PDF report with the latest evaluation, totals and recent analyses
 - Training data from ARFF or CSV files, imported into PostgreSQL before training
 - Errors as `ProblemDetail`, health check, metrics and OpenAPI documentation
 
 ## Tech stack
 
-Java 25 · Spring Boot 4 · Weka · PostgreSQL 18 · Flyway · springdoc-openapi · JUnit 5 · Mockito · AssertJ · Maven
+Java 25 · Spring Boot 4 · Weka · PostgreSQL 18 · Flyway · springdoc-openapi · OpenPDF · JUnit 5 · Mockito · AssertJ · Testcontainers · JaCoCo · Maven
 
 ## Architecture
 
@@ -35,10 +37,12 @@ flowchart TB
     end
 
     subgraph core["Application core"]
+        inputPort{{"Input<br/>ports"}}
         services["Services"]
         repositoryPort{{"Repository<br/>port"}}
         detectorPort{{"Detector<br/>port"}}
         evaluatorPort{{"Evaluator<br/>port"}}
+        reportPort{{"Report<br/>port"}}
         providerPort{{"Data<br/>port"}}
         dataset["Dataset<br/>service"]
         sourcePort{{"Source<br/>port"}}
@@ -49,17 +53,20 @@ flowchart TB
         jpa["JPA"]
         weka["Weka J48"]
         files["File<br/>readers"]
+        pdf["OpenPDF"]
     end
 
     database[(PostgreSQL)]
     datasets[/"ARFF / CSV"/]
 
     client --> rest
-    rest & runner --> services
-    rest --> evaluatorPort
+    rest & runner --> inputPort
+    inputPort -.-> services
     services --> repositoryPort & detectorPort
+    services --> evaluatorPort & reportPort
     repositoryPort -.-> jpa
     detectorPort & evaluatorPort -.-> weka
+    reportPort -.-> pdf
     jpa --> database
     weka --> providerPort
     providerPort -.-> dataset
@@ -69,13 +76,17 @@ flowchart TB
     files --> datasets
 ```
 
-Solid arrows are calls; dotted arrows go from each port (hexagon) to the adapter that implements it. Source code dependencies point inwards: the core knows nothing about HTTP, Weka or JPA. The domain is plain Java, shared by every layer.
+Solid arrows are calls; dotted arrows go from each port (hexagon) to what implements it. Source code dependencies point inwards: the core knows nothing about HTTP, Weka or JPA. The domain is plain Java, shared by every layer.
+
+Controllers and the startup runner depend only on the input ports (`application.port.in`), which the services implement. The output ports (`application.port.out`) are:
 
 | Port | Adapter | Used by |
 |---|---|---|
 | `IFraudDetector` | `WekaFraudDetector` | `FraudAnalysisService`, `ModelTrainingService` |
-| `IFraudAnalysisRepository` | `JpaFraudAnalysisRepository` | `FraudAnalysisService` |
-| `IModelEvaluator` | `WekaModelEvaluator` | `ModelEvaluationController` |
+| `IFraudAnalysisRepository` | `JpaFraudAnalysisRepository` | `FraudAnalysisService`, `FraudReportService` |
+| `IModelEvaluator` | `WekaModelEvaluator` | `ModelEvaluationService` |
+| `IModelEvaluationRepository` | `JpaModelEvaluationRepository` | `ModelEvaluationService`, `FraudReportService` |
+| `IReportGenerator` | `OpenPdfReportGenerator` | `FraudReportService` |
 | `ITrainingDataProvider` | `TrainingDatasetService` | Weka adapters |
 | `ITrainingDataSource` | `ArffTrainingDataProvider`, `CsvTrainingDataProvider` | `TrainingDatasetService` |
 | `ITrainingDatasetRepository` | `JpaTrainingDatasetRepository` | `TrainingDatasetService` |
@@ -106,6 +117,9 @@ docker compose up -d --wait
 | POST | `/api/v1/fraud/model/training` | Start a training in background |
 | GET | `/api/v1/fraud/model/training` | Training status |
 | GET | `/api/v1/fraud/model/evaluation` | Quality metrics saved after the last training (404 if none) |
+| GET | `/api/v1/fraud/model/evaluations` | Evaluation history, newest first (`page`, `size`) |
+| GET | `/api/v1/fraud/model/evaluations/{id}` | Find one evaluation |
+| GET | `/api/v1/fraud/report` | PDF report built from stored data (404 without an evaluation) |
 
 ### Classify a transaction
 
@@ -183,7 +197,7 @@ NVD_API_KEY=<key> ./mvnw verify -Psecurity
 - [x] Fraud probability score with a configurable threshold
 - [x] End-to-end tests with Testcontainers
 - [x] CI pipeline with coverage report
-- [ ] PDF report of metrics and history
+- [x] PDF report of metrics and history
 - [ ] Authentication (the API is currently open)
 
 See [IMPROVEMENTS.md](IMPROVEMENTS.md) for the full assessment.
