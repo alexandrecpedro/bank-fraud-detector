@@ -50,6 +50,8 @@ public class OpenPdfReportGenerator implements IReportGenerator {
         Map.entry("Precision", ratio(ModelEvaluation::precision)),
         Map.entry("Recall", ratio(ModelEvaluation::recall)),
         Map.entry("F1 score", ratio(ModelEvaluation::f1Score)),
+        Map.entry("PR-AUC", ratio(ModelEvaluation::prAuc)),
+        Map.entry("Baseline PR-AUC (ZeroR)", ratio(ModelEvaluation::baselinePrAuc)),
         Map.entry("True positives", count(ModelEvaluation::truePositives)),
         Map.entry("False positives", count(ModelEvaluation::falsePositives)),
         Map.entry("True negatives", count(ModelEvaluation::trueNegatives)),

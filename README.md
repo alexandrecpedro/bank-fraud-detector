@@ -13,7 +13,7 @@ REST API that classifies bank transactions as fraudulent or legitimate using a W
 - Fraud rules (amount limit and card testing), with the reasons of every verdict
 - Analysis history with filters, pagination and sorting
 - Background model training; a failed retraining keeps the previous model
-- Model evaluation with cross-validation (accuracy, precision, recall, F1), compared with a `ZeroR` baseline
+- Model evaluation with cross-validation (accuracy, precision, recall, F1, PR-AUC), compared with a `ZeroR` baseline
 - Evaluation history, to follow the model across trainings
 - PDF report with the latest evaluation, totals and recent analyses
 - Training data from ARFF or CSV files, imported into PostgreSQL before training

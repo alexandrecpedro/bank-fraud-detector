@@ -48,7 +48,7 @@ docker compose up -d --wait
 - `WekaFraudDetector` trains a copy of the classifier and publishes it only on success; a failed retraining keeps the previous model.
 - Training runs in the background through `ModelTrainingService` (uses an `Executor`), both at startup (`ModelTrainingRunner`) and from the endpoint; one training at a time.
 - `POST /api/v1/fraud/model/training` answers 202 (or 409 if a training is already running); `GET` on the same path returns the state of the last attempt (`ETrainingStatus`: `NOT_TRAINED`, `TRAINING`, `READY`, `FAILED`). No authentication.
-- Each successful training evaluates the model and stores the result; a failed evaluation does not fail the training.
+- Each successful training evaluates the model and stores the result; a failed evaluation does not fail the training. The metrics include `prAuc` and `baselinePrAuc` (area under the precision-recall curve of the fraud class); evaluations stored before migration `V6` have both null.
 - `GET /api/v1/fraud/model/evaluation` returns the latest stored evaluation without recalculating, and answers 404 (`ModelEvaluationNotFoundException`) if there is none.
 - `GET /api/v1/fraud/model/evaluations` returns the evaluation history as `PagedResponse`, newest first (`page` and `size`, same rules as the analyses); `GET /api/v1/fraud/model/evaluations/{id}` answers 404 if it does not exist.
 - `GET /api/v1/fraud/report` returns a PDF that `FraudReportService` builds only from stored data (latest evaluation, total analyses and frauds, 50 most recent analyses), rendered through `IReportGenerator` (`OpenPdfReportGenerator`); it answers 404 if there is no evaluation.

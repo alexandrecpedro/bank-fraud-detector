@@ -29,9 +29,9 @@ public class OpenPdfReportGeneratorTest {
     private static final Instant ANALYZED_AT = Instant.parse("2026-12-24T23:15:00Z");
 
     private static final ModelEvaluation EVALUATION =
-        new ModelEvaluation(40, 10, 0.95, 0.6, 0.9, 0.85, 0.874, 17, 2, 21, 3);
+        new ModelEvaluation(40, 10, 0.95, 0.6, 0.9, 0.85, 0.874, 0.88, 0.45, 17, 2, 21, 3);
     private static final ModelEvaluation EVALUATION_WITHOUT_RATIOS =
-        new ModelEvaluation(2, 2, null, null, null, null, null, 0, 0, 1, 1);
+        new ModelEvaluation(2, 2, null, null, null, null, null, null, null, 0, 0, 1, 1);
 
     private static final FraudAnalysis FRAUD = new FraudAnalysis(
         1L, new Transaction(15000.5, EOrigin.INTERNATIONAL), true, ANALYZED_AT,
@@ -54,6 +54,8 @@ public class OpenPdfReportGeneratorTest {
         "Precision 90.00%",
         "Recall 85.00%",
         "F1 score 87.40%",
+        "PR-AUC 88.00%",
+        "Baseline PR-AUC (ZeroR) 45.00%",
         "True positives 17",
         "False positives 2",
         "True negatives 21",
@@ -76,7 +78,9 @@ public class OpenPdfReportGeneratorTest {
         "Baseline accuracy (ZeroR) n/a",
         "Precision n/a",
         "Recall n/a",
-        "F1 score n/a"
+        "F1 score n/a",
+        "PR-AUC n/a",
+        "Baseline PR-AUC (ZeroR) n/a"
     })
     void showsMissingRatiosAsNotAvailable(String expected) throws IOException {
         byte[] pdf = this.pdfReportGenerator.generateReport(report(EVALUATION_WITHOUT_RATIOS, List.of()));

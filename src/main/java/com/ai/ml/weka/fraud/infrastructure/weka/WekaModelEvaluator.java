@@ -46,8 +46,12 @@ public class WekaModelEvaluator implements IModelEvaluator {
             // ZeroR always answers the most frequent class: the minimum the model has to beat
             Evaluation baseline = crossValidate(new ZeroR(), dataset, folds);
 
-            log.info("Model evaluated: folds={} accuracy={}% baselineAccuracy={}%",
-                folds, evaluation.pctCorrect(), baseline.pctCorrect());
+            // Area under the precision-recall curve: more informative than accuracy when fraud is rare
+            double prAuc = evaluation.areaUnderPRC(fraudClass);
+            double baselinePrAuc = baseline.areaUnderPRC(fraudClass);
+
+            log.info("Model evaluated: folds={} accuracy={}% baselineAccuracy={}% prAuc={} baselinePrAuc={}",
+                folds, evaluation.pctCorrect(), baseline.pctCorrect(), prAuc, baselinePrAuc);
 
             return new ModelEvaluation(
                 dataset.numInstances(),
@@ -57,6 +61,8 @@ public class WekaModelEvaluator implements IModelEvaluator {
                 finiteOrNull(evaluation.precision(fraudClass)),
                 finiteOrNull(evaluation.recall(fraudClass)),
                 finiteOrNull(evaluation.fMeasure(fraudClass)),
+                finiteOrNull(prAuc),
+                finiteOrNull(baselinePrAuc),
                 (int) evaluation.numTruePositives(fraudClass),
                 (int) evaluation.numFalsePositives(fraudClass),
                 (int) evaluation.numTrueNegatives(fraudClass),

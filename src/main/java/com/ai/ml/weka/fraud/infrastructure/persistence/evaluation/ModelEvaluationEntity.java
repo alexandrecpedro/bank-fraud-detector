@@ -36,6 +36,12 @@ public class ModelEvaluationEntity {
     @Column(name = "f1_score")
     private Double f1Score;
 
+    @Column(name = "pr_auc")
+    private Double prAuc;
+
+    @Column(name = "baseline_pr_auc")
+    private Double baselinePrAuc;
+
     @Column(name = "true_positives", nullable = false)
     private int truePositives;
 
@@ -62,6 +68,8 @@ public class ModelEvaluationEntity {
         modelEvaluationEntity.precision = evaluation.precision();
         modelEvaluationEntity.recall = evaluation.recall();
         modelEvaluationEntity.f1Score = evaluation.f1Score();
+        modelEvaluationEntity.prAuc = evaluation.prAuc();
+        modelEvaluationEntity.baselinePrAuc = evaluation.baselinePrAuc();
         modelEvaluationEntity.truePositives = evaluation.truePositives();
         modelEvaluationEntity.falsePositives = evaluation.falsePositives();
         modelEvaluationEntity.trueNegatives = evaluation.trueNegatives();
@@ -78,6 +86,8 @@ public class ModelEvaluationEntity {
             precision,
             recall,
             f1Score,
+            prAuc,
+            baselinePrAuc,
             truePositives,
             falsePositives,
             trueNegatives,

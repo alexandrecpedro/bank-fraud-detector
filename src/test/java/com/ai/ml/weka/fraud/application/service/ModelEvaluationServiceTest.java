@@ -25,7 +25,7 @@ public class ModelEvaluationServiceTest {
     private static final Instant NOW = Instant.parse("2026-01-15T10:00:00Z");
     private static final long ID = 7L;
     private static final ModelEvaluation EVALUATION =
-        new ModelEvaluation(20, 10, 0.9, 0.6, 0.8, 0.9, 0.85, 7, 1, 11, 1);
+        new ModelEvaluation(20, 10, 0.9, 0.6, 0.8, 0.9, 0.85, 0.88, 0.45, 7, 1, 11, 1);
     private static final ModelEvaluationSnapshot SNAPSHOT =
         new ModelEvaluationSnapshot(ID, NOW, EVALUATION);
 

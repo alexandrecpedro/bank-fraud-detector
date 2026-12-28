@@ -49,9 +49,9 @@ public class JpaModelEvaluationRepositoryTest {
     static Stream<ModelEvaluationSnapshot> snapshots() {
         return Stream.of(
             new ModelEvaluationSnapshot(EVALUATED_AT,
-                new ModelEvaluation(10, 5, 0.8, 0.6, 0.75, 0.75, 0.75, 3, 1, 5, 1)),
+                new ModelEvaluation(10, 5, 0.8, 0.6, 0.75, 0.75, 0.75, 0.85, 0.4, 3, 1, 5, 1)),
             new ModelEvaluationSnapshot(EVALUATED_AT,
-                new ModelEvaluation(10, 5, 0.6, 0.6, null, 0.0, null, 0, 0, 6, 4))
+                new ModelEvaluation(10, 5, 0.6, 0.6, null, 0.0, null, null, null, 0, 0, 6, 4))
         );
     }
 

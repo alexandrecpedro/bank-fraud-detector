@@ -8,6 +8,8 @@ public record ModelEvaluation(
     Double precision,
     Double recall,
     Double f1Score,
+    Double prAuc,
+    Double baselinePrAuc,
     int truePositives,
     int falsePositives,
     int trueNegatives,

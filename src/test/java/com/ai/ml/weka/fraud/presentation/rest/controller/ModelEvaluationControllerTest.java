@@ -37,7 +37,7 @@ public class ModelEvaluationControllerTest {
     private static final ModelEvaluationSnapshot SNAPSHOT = new ModelEvaluationSnapshot(
         ID,
         Instant.parse(EVALUATED_AT),
-        new ModelEvaluation(20, 10, 0.9, 0.5, 0.8, 0.7, 0.75, 7, 2, 8, 3)
+        new ModelEvaluation(20, 10, 0.9, 0.5, 0.8, 0.7, 0.75, 0.85, 0.4, 7, 2, 8, 3)
     );
 
     private final IModelEvaluationQuery modelEvaluationQuery = mock(IModelEvaluationQuery.class);
@@ -56,7 +56,9 @@ public class ModelEvaluationControllerTest {
             .andExpect(jsonPath("$.evaluatedAt").value(EVALUATED_AT))
             .andExpect(jsonPath("$.modelEvaluation.totalExamples").value(20))
             .andExpect(jsonPath("$.modelEvaluation.accuracy").value(0.9))
-            .andExpect(jsonPath("$.modelEvaluation.baselineAccuracy").value(0.5));
+            .andExpect(jsonPath("$.modelEvaluation.baselineAccuracy").value(0.5))
+            .andExpect(jsonPath("$.modelEvaluation.prAuc").value(0.85))
+            .andExpect(jsonPath("$.modelEvaluation.baselinePrAuc").value(0.4));
     }
 
     @Test

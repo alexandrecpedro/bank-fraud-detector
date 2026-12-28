@@ -20,7 +20,7 @@ Assessment from 2026-12-24, updated on 2026-12-27.
 - [x] **More examples:** there are 28, 13 of them fraud, with legitimate international cases and values close to the decision boundary.
 - [x] **Baseline:** the evaluation also measures `ZeroR`, which always answers the majority class, with the same folds and seed. On the 28 rows, J48 reaches 92.9% accuracy and `ZeroR` 53.6%.
 - [ ] **Test set:** the evaluation uses cross-validation, so each row is classified by a model that did not see it. A separate test set would have about 8 rows today, each error worth 12.5 points; set one aside once there is much more data.
-- [ ] **Metrics:** fraud is usually rare; prioritize precision, recall and the area under the precision-recall curve over accuracy.
+- [x] **Metrics:** fraud is usually rare, so besides accuracy the evaluation reports precision, recall, F1 and the area under the precision-recall curve (PR-AUC), the latter also for `ZeroR`.
 - [ ] **Attributes:** besides amount and origin, consider time of day, transaction frequency, country and merchant type.
 - [x] **Score:** predictions return the probability from `distributionForInstance`, and `fraud.model.threshold` (default 0.5) sets the decision.
 - [ ] **Threshold choice:** 0.5 was not derived from the data, and the evaluation does not apply the configured threshold. With 28 rows the probabilities are too coarse to tune it.
