@@ -6,6 +6,7 @@ import com.ai.ml.weka.fraud.domain.model.Transaction;
 import com.ai.ml.weka.fraud.domain.model.analysis.FraudVerdict;
 import com.ai.ml.weka.fraud.presentation.rest.documentation.ProblemResponses;
 import com.ai.ml.weka.fraud.presentation.rest.request.AnalysisSearchRequest;
+import com.ai.ml.weka.fraud.presentation.rest.request.PageWindowRequest;
 import com.ai.ml.weka.fraud.presentation.rest.request.TransactionRequest;
 import com.ai.ml.weka.fraud.presentation.rest.response.FraudAnalysisResponse;
 import com.ai.ml.weka.fraud.presentation.rest.response.FraudPredictionResponse;
@@ -67,10 +68,11 @@ public class BankFraudDetectionController {
     @ProblemResponses.Unavailable
     @GetMapping(path = "/analyses")
     public PagedResponse<FraudAnalysisResponse> findAnalyses(
-        @Valid @ParameterObject AnalysisSearchRequest request
+        @Valid @ParameterObject AnalysisSearchRequest search,
+        @Valid @ParameterObject PageWindowRequest window
     ) {
         return PagedResponse.fromDomain(
-            this.fraudAnalysisQuery.findAnalyses(request.toFilter(), request.toPageQuery()),
+            this.fraudAnalysisQuery.findAnalyses(search.toFilter(), search.toPageQuery(window.toPageWindow())),
             FraudAnalysisResponse::fromDomain);
     }
 

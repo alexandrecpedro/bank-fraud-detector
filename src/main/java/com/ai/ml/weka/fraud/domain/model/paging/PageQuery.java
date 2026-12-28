@@ -8,9 +8,8 @@ public record PageQuery(
     int page,
     int size,
     EAnalysisSortField analysisSortField,
-    boolean ascending) {
-    public static final int MAX_SIZE = PageWindow.MAX_SIZE;
-
+    boolean ascending
+) {
     public PageQuery {
         new PageWindow(page, size); // same page and size invariants
         Objects.requireNonNull(analysisSortField, "Sort field is required!");
