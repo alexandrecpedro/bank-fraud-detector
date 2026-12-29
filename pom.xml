@@ -35,6 +35,8 @@
     <java.version>25</java.version>
     <!-- CVE-2026-142546 / CVE-2026-150521: remove once Spring Boot manages Jackson 3.1.10+. -->
     <jackson-bom.version>3.1.10</jackson-bom.version>
+    <!-- CVE-2026-119078 / CVE-2026-124077: remove once Spring Boot manages commons-codec 1.23.0+. -->
+    <commons-codec.version>1.23.0</commons-codec.version>
     <maven.minimum.version>3.9.0</maven.minimum.version>
     <dependency-check.version>13.1.0</dependency-check.version>
     <objenesis.version>3.6</objenesis.version>
@@ -95,6 +97,12 @@
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-actuator</artifactId>
+    </dependency>
+
+    <!-- Security -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-security</artifactId>
     </dependency>
 
     <!-- WEKA -->
@@ -178,6 +186,12 @@
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-resttestclient</artifactId>
+      <scope>test</scope>
+    </dependency>
+
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-security-test</artifactId>
       <scope>test</scope>
     </dependency>
 
