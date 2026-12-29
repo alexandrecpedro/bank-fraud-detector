@@ -4,6 +4,8 @@ import com.ai.ml.weka.fraud.domain.model.EOrigin;
 import com.ai.ml.weka.fraud.domain.model.analysis.EFraudReason;
 import com.ai.ml.weka.fraud.domain.model.training.ETrainingStatus;
 import com.ai.ml.weka.fraud.presentation.rest.response.*;
+import com.ai.ml.weka.fraud.support.TestApiKeys;
+import com.ai.ml.weka.fraud.support.TestApiKeyConfiguration;
 import com.ai.ml.weka.fraud.support.TestcontainersConfiguration;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -37,7 +39,7 @@ import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureRestTestClient
-@Import(TestcontainersConfiguration.class)
+@Import({TestcontainersConfiguration.class, TestApiKeyConfiguration.class})
 public class FraudApiIT {
     private static final String PREDICTIONS = "/api/v1/fraud/predictions";
     private static final String ANALYSES = "/api/v1/fraud/analyses";
@@ -48,6 +50,9 @@ public class FraudApiIT {
     private static final double THRESHOLD = 0.5;
 
     @Autowired
+    private RestTestClient anonymousClient;
+
+    /** Sends the admin key; predictions use the client key instead. */
     private RestTestClient client;
 
     @Autowired
@@ -55,6 +60,9 @@ public class FraudApiIT {
 
     @BeforeEach
     void setUp() {
+        this.client = this.anonymousClient.mutate()
+            .defaultHeader(TestApiKeys.HEADER, TestApiKeys.ADMIN)
+            .build();
         await().atMost(Duration.ofSeconds(30))
             .until(() -> trainingStatus() == ETrainingStatus.READY);
         this.jdbcClient.sql("DELETE FROM fraud_analysis").update();
@@ -143,7 +151,8 @@ public class FraudApiIT {
         "{}"
     })
     void rejectsInvalidTransaction(String body) {
-        this.client.post().uri(PREDICTIONS)
+        this.anonymousClient.post().uri(PREDICTIONS)
+            .header(TestApiKeys.HEADER, TestApiKeys.CLIENT)
             .contentType(MediaType.APPLICATION_JSON)
             .body(body)
             .exchange()
@@ -247,7 +256,8 @@ public class FraudApiIT {
     }
 
     private FraudPredictionResponse predict(double amount, EOrigin origin) {
-        return this.client.post().uri(PREDICTIONS)
+        return this.anonymousClient.post().uri(PREDICTIONS)
+            .header(TestApiKeys.HEADER, TestApiKeys.CLIENT)
             .contentType(MediaType.APPLICATION_JSON)
             .body(new TransactionPayload(amount, origin))
             .exchange()
