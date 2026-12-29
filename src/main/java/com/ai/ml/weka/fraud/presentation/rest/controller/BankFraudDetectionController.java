@@ -5,6 +5,7 @@ import com.ai.ml.weka.fraud.application.port.in.IFraudAnalyzer;
 import com.ai.ml.weka.fraud.domain.model.Transaction;
 import com.ai.ml.weka.fraud.domain.model.analysis.FraudVerdict;
 import com.ai.ml.weka.fraud.presentation.rest.documentation.ProblemResponses;
+import com.ai.ml.weka.fraud.presentation.rest.documentation.SecuritySchemes;
 import com.ai.ml.weka.fraud.presentation.rest.request.AnalysisSearchRequest;
 import com.ai.ml.weka.fraud.presentation.rest.request.PageWindowRequest;
 import com.ai.ml.weka.fraud.presentation.rest.request.TransactionRequest;
@@ -15,6 +16,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.ExampleObject;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
@@ -24,6 +26,7 @@ import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
 
 @Tag(name = "BankFraudDetection", description = "Fraud detection for bank transactions")
+@SecurityRequirement(name = SecuritySchemes.API_KEY)
 @RestController
 @RequestMapping(path = "/api/v1/fraud")
 public class BankFraudDetectionController {
@@ -37,7 +40,7 @@ public class BankFraudDetectionController {
         this.fraudAnalysisQuery = fraudAnalysisQuery;
     }
 
-    @Operation(summary = "Classify a transaction")
+    @Operation(summary = "Classify a transaction", description = SecuritySchemes.REQUIRES_CLIENT_OR_ADMIN)
     @io.swagger.v3.oas.annotations.parameters.RequestBody(
         content = @Content(
             mediaType = MediaType.APPLICATION_JSON_VALUE,
@@ -53,6 +56,8 @@ public class BankFraudDetectionController {
     @ProblemResponses.BadRequest
     @ProblemResponses.InternalError
     @ProblemResponses.Unavailable
+    @ProblemResponses.Unauthorized
+    @ProblemResponses.Forbidden
     @PostMapping(path = "/predictions")
     public FraudPredictionResponse predictFraud(@Valid @RequestBody TransactionRequest request) {
         log.info("Starting inference...");
@@ -62,10 +67,12 @@ public class BankFraudDetectionController {
         return FraudPredictionResponse.from(transaction, fraudVerdict);
     }
 
-    @Operation(summary = "Search the stored analyses")
+    @Operation(summary = "Search the stored analyses", description = SecuritySchemes.REQUIRES_ADMIN)
     @ApiResponse(responseCode = "200", description = "Page of analyses", useReturnTypeSchema = true)
     @ProblemResponses.BadRequest
     @ProblemResponses.Unavailable
+    @ProblemResponses.Unauthorized
+    @ProblemResponses.Forbidden
     @GetMapping(path = "/analyses")
     public PagedResponse<FraudAnalysisResponse> findAnalyses(
         @Valid @ParameterObject AnalysisSearchRequest search,
@@ -76,11 +83,13 @@ public class BankFraudDetectionController {
             FraudAnalysisResponse::fromDomain);
     }
 
-    @Operation(summary = "Find an analysis by id")
+    @Operation(summary = "Find an analysis by id", description = SecuritySchemes.REQUIRES_ADMIN)
     @ApiResponse(responseCode = "200", description = "Analysis found", useReturnTypeSchema = true)
     @ProblemResponses.BadRequest
     @ProblemResponses.NotFound
     @ProblemResponses.Unavailable
+    @ProblemResponses.Unauthorized
+    @ProblemResponses.Forbidden
     @GetMapping(path = "/analyses/{id}")
     public FraudAnalysisResponse findAnalysisById(@PathVariable long id) {
         return FraudAnalysisResponse.fromDomain(this.fraudAnalysisQuery.findAnalysisById(id));

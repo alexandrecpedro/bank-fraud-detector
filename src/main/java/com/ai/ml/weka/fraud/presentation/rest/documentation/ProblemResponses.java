@@ -8,7 +8,7 @@ import org.springframework.http.ProblemDetail;
 
 import java.lang.annotation.*;
 
-/** OpenAPI documentation of the error responses produced by the API exception handler. */
+/** OpenAPI documentation of the error responses produced by the API exception and security handlers. */
 public final class ProblemResponses {
 
     private ProblemResponses() {
@@ -21,6 +21,24 @@ public final class ProblemResponses {
         content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
             schema = @Schema(implementation = ProblemDetail.class)))
     public @interface BadRequest {
+    }
+
+    @Documented
+    @Target(ElementType.METHOD)
+    @Retention(RetentionPolicy.RUNTIME)
+    @ApiResponse(responseCode = "401", description = "Missing or invalid API key",
+        content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+            schema = @Schema(implementation = ProblemDetail.class)))
+    public @interface Unauthorized {
+    }
+
+    @Documented
+    @Target(ElementType.METHOD)
+    @Retention(RetentionPolicy.RUNTIME)
+    @ApiResponse(responseCode = "403", description = "Role not allowed",
+        content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+            schema = @Schema(implementation = ProblemDetail.class)))
+    public @interface Forbidden {
     }
 
     @Documented
