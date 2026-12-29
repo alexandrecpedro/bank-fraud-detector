@@ -17,11 +17,12 @@ REST API that classifies bank transactions as fraudulent or legitimate using a W
 - Evaluation history, to follow the model across trainings
 - PDF report with the latest evaluation, totals and recent analyses
 - Training data from ARFF or CSV files, imported into PostgreSQL before training
+- API key authentication with `CLIENT` and `ADMIN` roles; unlisted routes are denied
 - Errors as `ProblemDetail`, health check, metrics and OpenAPI documentation
 
 ## Tech stack
 
-Java 25 · Spring Boot 4 · Weka · PostgreSQL 18 · Flyway · springdoc-openapi · OpenPDF · JUnit 5 · Mockito · AssertJ · Testcontainers · JaCoCo · Maven
+Java 25 · Spring Boot 4 · Spring Security · Weka · PostgreSQL 18 · Flyway · springdoc-openapi · OpenPDF · JUnit 5 · Mockito · AssertJ · Testcontainers · JaCoCo · Maven
 
 ## Architecture
 
@@ -97,22 +98,35 @@ Requirements: JDK 25 and Docker.
 
 ```sh
 cp -n .env.example .env
+```
+
+The API is protected by two API keys, one per role. Run this once for each role, keep the key and put its hash in `.env` (`FRAUD_CLIENT_API_KEY_HASH` and `FRAUD_ADMIN_API_KEY_HASH`):
+
+```sh
+API_KEY=$(openssl rand -hex 32)
+echo "key:  $API_KEY"
+printf '%s' "$API_KEY" | shasum -a 256 | cut -d' ' -f1   # hash; on Linux, sha256sum also works
+```
+
+The application does not start unless both hashes are set and different. Then:
+
+```sh
 docker compose up -d --wait
 ./mvnw spring-boot:run
 ```
 
-| Resource | URL |
-|---|---|
-| Swagger UI | http://localhost:8080/swagger-ui.html |
-| Health | http://localhost:8080/actuator/health |
-| Metrics | http://localhost:8080/actuator/metrics |
+| Resource | URL | Access |
+|---|---|---|
+| Swagger UI (use **Authorize** to send the key) | http://localhost:8080/swagger-ui.html | public |
+| Health | http://localhost:8080/actuator/health | public |
+| Metrics | http://localhost:8080/actuator/metrics | `ADMIN` key |
 
 ### Run everything in Docker
 
 With the `app` profile, Compose also builds and starts the application, so only Docker is needed (no local JDK):
 
 ```sh
-cp -n .env.example .env
+cp -n .env.example .env   # then set the two API key hashes, as above
 docker compose --profile app up -d --wait
 ```
 
@@ -127,22 +141,25 @@ Without the profile only PostgreSQL starts, which leaves port 8080 free for `./m
 
 ## API
 
-| Method | Path | Description |
-|---|---|---|
-| POST | `/api/v1/fraud/predictions` | Classify a transaction |
-| GET | `/api/v1/fraud/analyses` | Search the history |
-| GET | `/api/v1/fraud/analyses/{id}` | Find one analysis |
-| POST | `/api/v1/fraud/model/training` | Start a training in background |
-| GET | `/api/v1/fraud/model/training` | Training status |
-| GET | `/api/v1/fraud/model/evaluation` | Quality metrics saved after the last training (404 if none) |
-| GET | `/api/v1/fraud/model/evaluations` | Evaluation history, newest first (`page`, `size`) |
-| GET | `/api/v1/fraud/model/evaluations/{id}` | Find one evaluation |
-| GET | `/api/v1/fraud/report` | PDF report built from stored data (404 without an evaluation) |
+Send the key in the `X-API-Key` header. A missing or unknown key answers 401, and a key without the required role answers 403, both as `ProblemDetail`. `ADMIN` can call every endpoint; `CLIENT` can only classify transactions.
+
+| Method | Path | Role | Description |
+|---|---|---|---|
+| POST | `/api/v1/fraud/predictions` | `CLIENT`, `ADMIN` | Classify a transaction |
+| GET | `/api/v1/fraud/analyses` | `ADMIN` | Search the history |
+| GET | `/api/v1/fraud/analyses/{id}` | `ADMIN` | Find one analysis |
+| POST | `/api/v1/fraud/model/training` | `ADMIN` | Start a training in background |
+| GET | `/api/v1/fraud/model/training` | `ADMIN` | Training status |
+| GET | `/api/v1/fraud/model/evaluation` | `ADMIN` | Quality metrics saved after the last training (404 if none) |
+| GET | `/api/v1/fraud/model/evaluations` | `ADMIN` | Evaluation history, newest first (`page`, `size`) |
+| GET | `/api/v1/fraud/model/evaluations/{id}` | `ADMIN` | Find one evaluation |
+| GET | `/api/v1/fraud/report` | `ADMIN` | PDF report built from stored data (404 without an evaluation) |
 
 ### Classify a transaction
 
 ```sh
 curl -X POST http://localhost:8080/api/v1/fraud/predictions \
+  -H "X-API-Key: $API_KEY" \
   -H 'Content-Type: application/json' \
   -d '{"amount": 5000.00, "origin": "INTERNATIONAL"}'
 ```
@@ -164,7 +181,8 @@ A transaction is fraud when the model or any rule says so. `reasons` is empty fo
 ### Search the history
 
 ```sh
-curl 'http://localhost:8080/api/v1/fraud/analyses?isFraud=true&minAmount=1000&sort=amount,desc'
+curl -H "X-API-Key: $API_KEY" \
+  'http://localhost:8080/api/v1/fraud/analyses?isFraud=true&minAmount=1000&sort=amount,desc'   # ADMIN key
 ```
 
 | Parameter | Description |
@@ -187,10 +205,12 @@ curl 'http://localhost:8080/api/v1/fraud/analyses?isFraud=true&minAmount=1000&so
 | `fraud.rules.amount-limits.international` | `10000` | Amounts above it are fraud |
 | `fraud.rules.amount-limits.domestic` | `20000` | Amounts above it are fraud |
 | `fraud.rules.card-testing-max-amount` | `1` | Amounts up to it are flagged as card testing |
+| `fraud.security.api-key-hashes.client` | none (required) | SHA-256 hex of the client key; from `FRAUD_CLIENT_API_KEY_HASH` |
+| `fraud.security.api-key-hashes.admin` | none (required) | SHA-256 hex of the admin key; from `FRAUD_ADMIN_API_KEY_HASH` |
 
 The training file is imported into PostgreSQL and the model is trained from the stored examples. A changed file is imported as a new dataset.
 
-Database settings come from `.env` (see `.env.example`).
+Database settings and API key hashes come from `.env` (see `.env.example`); only the hashes are configured, never the keys.
 
 ## Tests
 
@@ -233,7 +253,8 @@ The hooks need `bash` and `python3`. Personal settings go in `.claude/settings.l
 - [x] End-to-end tests with Testcontainers
 - [x] CI pipeline with coverage report
 - [x] PDF report of metrics and history
-- [ ] Authentication (the API is currently open)
+- [x] API key authentication with roles
+- [ ] Rate limiting and a production profile (without Swagger)
 
 See [IMPROVEMENTS.md](IMPROVEMENTS.md) for the full assessment.
 

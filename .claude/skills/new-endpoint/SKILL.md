@@ -14,4 +14,5 @@ Read `.claude/rules/rest-api.md` and the closest existing endpoint. List the fil
 3. service and its test;
 4. adapter, and a new Flyway migration if the schema changes;
 5. request and response records, controller with OpenAPI annotations, and its `standaloneSetup` test;
-6. the API table in `README.md`.
+6. the route and its roles in `SecurityConfig.ACCESS_RULES` (unlisted routes are denied);
+7. the API table in `README.md`, with the role.

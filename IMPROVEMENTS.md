@@ -1,6 +1,6 @@
 # Suggested improvements
 
-Assessment from 2026-12-24, updated on 2026-12-27.
+Assessment from 2026-12-24, updated on 2026-12-29.
 
 **Summary:** as Java engineering, this is a solid base for a study project. As data science, not yet: the pipeline works, but the metrics and predictions have no statistical value.
 
@@ -37,8 +37,10 @@ When changing the data, update `transactions.arff` and `transactions.csv` togeth
 
 ## 3. Security
 
-- [ ] Add authentication: today, anyone who can reach the port can see the history.
-- [ ] Protect `POST /api/v1/fraud/model/training`: today anyone can start a training.
+- [x] **Authentication:** API keys in `X-API-Key`, configured only as SHA-256 hashes and compared in constant time; unlisted routes are denied.
+- [x] **Authorization:** `CLIENT` can only classify; history, training, evaluation, report and metrics need `ADMIN`.
+- [ ] Test the authentication filter, the 401/403 handlers and the access rules end to end.
+- [ ] Rate limiting, to slow down abuse of the API.
 - [ ] In production, disable Swagger and `/v3/api-docs`.
 
 ## 4. Engineering

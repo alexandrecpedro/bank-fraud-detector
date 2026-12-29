@@ -8,7 +8,7 @@ paths:
 
 # REST API
 
-- `POST /api/v1/fraud/model/training` answers 202 (or 409 if a training is already running); `GET` on the same path returns the state of the last attempt (`ETrainingStatus`: `NOT_TRAINED`, `TRAINING`, `READY`, `FAILED`). No authentication.
+- `POST /api/v1/fraud/model/training` answers 202 (or 409 if a training is already running); `GET` on the same path returns the state of the last attempt (`ETrainingStatus`: `NOT_TRAINED`, `TRAINING`, `READY`, `FAILED`).
 - `GET /api/v1/fraud/model/evaluation` returns the latest stored evaluation without recalculating, and answers 404 (`ModelEvaluationNotFoundException`) if there is none.
 - `GET /api/v1/fraud/model/evaluations` returns the evaluation history as `PagedResponse`, newest first (`page` and `size`, same rules as the analyses); `GET /api/v1/fraud/model/evaluations/{id}` answers 404 if it does not exist.
 - `GET /api/v1/fraud/report` returns a PDF that `FraudReportService` builds only from stored data (latest evaluation, total analyses and frauds, 50 most recent analyses), rendered through `IReportGenerator` (`OpenPdfReportGenerator`); it answers 404 if there is no evaluation.
@@ -20,3 +20,7 @@ paths:
 - A new filter goes into `FraudAnalysisFilter`, `AnalysisSearchRequest` and the criteria list of `FraudAnalysisSpecifications`; prefer a `Map` or a dynamically traversed list over `if` chains.
 - Errors are returned as `ProblemDetail` by `ApiExceptionHandler`; 5xx responses carry no internal details.
 - Endpoints live under `/api/v1`, with OpenAPI annotations.
+- Requests authenticate with `X-API-Key`; roles are `ERole.CLIENT` (predictions only) and `ERole.ADMIN` (everything). Public: health, Swagger UI and `/v3/api-docs`.
+- A new route must be added to `ACCESS_RULES` in `SecurityConfig`, otherwise it is denied.
+- 401 and 403 are written as `ProblemDetail` by the handlers in `security.handler`, not by `ApiExceptionHandler`.
+- A protected controller has `@SecurityRequirement(name = SecuritySchemes.API_KEY)` and documents `ProblemResponses.Unauthorized` and `Forbidden`.
