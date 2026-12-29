@@ -30,6 +30,8 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${DB_NAME:-bank_fraud}
       DB_USER: ${DB_USER:-bank_fraud}
       DB_PASSWORD: ${DB_PASSWORD:-bank_fraud}
+      FRAUD_CLIENT_API_KEY_HASH: ${FRAUD_CLIENT_API_KEY_HASH:-}
+      FRAUD_ADMIN_API_KEY_HASH: ${FRAUD_ADMIN_API_KEY_HASH:-}
     ports:
       - "127.0.0.1:${APP_PORT:-8080}:8080"
     depends_on:
