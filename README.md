@@ -210,6 +210,21 @@ Dependency vulnerability scan:
 NVD_API_KEY=<key> ./mvnw verify -Psecurity
 ```
 
+## Working with Claude Code
+
+The repository ships a Claude Code setup that keeps the context small: each task loads only what it needs.
+
+| Piece | Where | What it does |
+|---|---|---|
+| Project guide | `AGENTS.md` | Short essentials, loaded in every session |
+| Area rules | `.claude/rules/` | Conventions loaded only when matching files are touched |
+| Skills | `.claude/skills/` | `/check-step`, `/new-endpoint`, `/new-fraud-rule` |
+| Subagents | `.claude/agents/` | `test-runner` (Haiku), `code-reviewer` and `docs-writer` (Sonnet) |
+| Hooks | `.claude/settings.json` | Git snapshot at session start; blocks reading `.env`, editing applied migrations and verbose Maven runs |
+| Quiet build | `.claude/scripts/mvn-quiet.sh` | `./mvnw` that prints only the result and the failures |
+
+The hooks need `bash` and `python3`. Personal settings go in `.claude/settings.local.json`, which is not versioned.
+
 ## Limitations and roadmap
 
 - [x] Baseline comparison in the model evaluation
