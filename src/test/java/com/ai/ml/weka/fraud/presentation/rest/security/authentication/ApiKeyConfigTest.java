@@ -1,5 +1,6 @@
 package com.ai.ml.weka.fraud.presentation.rest.security.authentication;
 
+import com.ai.ml.weka.fraud.domain.model.user.ERole;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;

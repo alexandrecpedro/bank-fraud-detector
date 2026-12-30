@@ -1,5 +1,6 @@
 package com.ai.ml.weka.fraud.presentation.rest.security.authentication;
 
+import com.ai.ml.weka.fraud.domain.model.user.ERole;
 import org.springframework.stereotype.Component;
 
 import java.nio.charset.StandardCharsets;

@@ -1,5 +1,6 @@
 package com.ai.ml.weka.fraud.presentation.rest.security.authentication;
 
+import com.ai.ml.weka.fraud.domain.model.user.ERole;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;

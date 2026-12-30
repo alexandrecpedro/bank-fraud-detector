@@ -1,6 +1,6 @@
 package com.ai.ml.weka.fraud.support;
 
-import com.ai.ml.weka.fraud.presentation.rest.security.authentication.ERole;
+import com.ai.ml.weka.fraud.domain.model.user.ERole;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.test.context.DynamicPropertyRegistrar;

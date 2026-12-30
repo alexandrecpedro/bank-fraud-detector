@@ -1,7 +1,7 @@
 package com.ai.ml.weka.fraud.presentation.rest.security.config;
 
 import com.ai.ml.weka.fraud.presentation.rest.security.authentication.ApiKeyAuthenticationFilter;
-import com.ai.ml.weka.fraud.presentation.rest.security.authentication.ERole;
+import com.ai.ml.weka.fraud.domain.model.user.ERole;
 import com.ai.ml.weka.fraud.presentation.rest.security.authentication.IApiKeyAuthenticator;
 import jakarta.servlet.DispatcherType;
 import org.jspecify.annotations.Nullable;

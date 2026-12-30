@@ -1,5 +1,7 @@
 package com.ai.ml.weka.fraud.presentation.rest.security.authentication;
 
+import com.ai.ml.weka.fraud.domain.model.user.ERole;
+
 import java.util.Optional;
 
 public interface IApiKeyAuthenticator {
