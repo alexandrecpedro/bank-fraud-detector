@@ -72,6 +72,36 @@ public class AuthenticationService implements IAuthentication {
         return issueTokens(user, UUID.randomUUID(), now);
     }
 
+    @Override
+    public IssuedTokens refresh(String refreshToken) {
+        Instant now = this.clock.instant();
+        SessionToken current = this.sessionTokenRepository
+            .findByRefreshTokenHash(this.refreshTokenGenerator.hash(refreshToken))
+            .orElseThrow(InvalidCredentialsException::new);
+
+        if (current.wasReplaced()) {
+            throw endReusedSession(current, now);
+        }
+        if (!current.canBeRefreshed(now)) {
+            throw new InvalidCredentialsException();
+        }
+
+        ApiUser user = this.userRepository.findById(current.userId())
+            .filter(ApiUser::active)
+            .orElseThrow(InvalidCredentialsException::new);
+
+        if (!this.sessionTokenRepository.markReplaced(current.id(), now)) {
+            throw endReusedSession(current, now);
+        }
+        return issueTokens(user, current.sessionId(), now);
+    }
+
+    @Override
+    public void logout(UUID sessionId) {
+        this.sessionTokenRepository.revokeSession(sessionId, this.clock.instant());
+        LOGGER.info("Session {} ended", sessionId);
+    }
+
     private Optional<ApiUser> findByLogin(String login) {
         try {
             return login.contains(EMAIL_MARKER)
@@ -80,6 +110,12 @@ public class AuthenticationService implements IAuthentication {
         } catch (InvalidRequestException malformedLogin) {
             return Optional.empty();
         }
+    }
+
+    private InvalidCredentialsException endReusedSession(SessionToken token, Instant now) {
+        this.sessionTokenRepository.revokeSession(token.sessionId(), now);
+        LOGGER.warn("Refresh token reused, session {} of user {} ended", token.sessionId(), token.userId());
+        return new InvalidCredentialsException();
     }
 
     private IssuedTokens issueTokens(ApiUser user, UUID sessionId, Instant now) {

@@ -44,12 +44,4 @@ public record SessionToken(UUID id, UUID sessionId, UUID userId, String refreshT
     public boolean wasReplaced() {
         return replacedAt != null;
     }
-
-    public SessionToken replace(Instant now) {
-        return new SessionToken(id, sessionId, userId, refreshTokenHash, issuedAt, now, revokedAt);
-    }
-
-    public SessionToken revoke(Instant now) {
-        return new SessionToken(id, sessionId, userId, refreshTokenHash, issuedAt, replacedAt, now);
-    }
 }
