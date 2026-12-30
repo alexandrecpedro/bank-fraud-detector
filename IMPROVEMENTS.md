@@ -39,7 +39,7 @@ When changing the data, update `transactions.arff` and `transactions.csv` togeth
 
 - [x] **Authentication:** API keys in `X-API-Key`, configured only as SHA-256 hashes and compared in constant time; unlisted routes are denied.
 - [x] **Authorization:** `CLIENT` can only classify; history, training, evaluation, report and metrics need `ADMIN`.
-- [ ] Test the authentication filter, the 401/403 handlers and the access rules end to end.
+- [x] Test the authentication filter, the 401/403 handlers and the access rules end to end.
 - [ ] Rate limiting, to slow down abuse of the API.
 - [ ] In production, disable Swagger and `/v3/api-docs`.
 
