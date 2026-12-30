@@ -41,6 +41,11 @@ public record ApiUser(
         return active && role.canCreate(target);
     }
 
+    public ApiUser withPasswordHash(String newPasswordHash) {
+        return new ApiUser(
+            id, name, emailHash, cpfHash, newPasswordHash, role, active, createdBy, createdAt);
+    }
+
     @Override
     public String toString() {
         return "ApiUser[id=%s, role=%s, active=%s]".formatted(id, role, active);
