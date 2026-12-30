@@ -8,7 +8,7 @@ import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException
 
 public class PageWindowTest {
     @ParameterizedTest
-    @CsvSource({"1, 1", "1, 20", "7, 100"})
+    @CsvSource({"1, 1", "1, 20", "7, 100", "21474836, 100"})
     void acceptsValuesWithinTheLimits(int page, int size) {
         PageWindow pageWindow = new PageWindow(page, size);
 
@@ -18,8 +18,9 @@ public class PageWindowTest {
 
     @ParameterizedTest
     @CsvSource({
-        "0, 20, Page cannot be zero / negative!",
-        "-1, 20, Page cannot be zero / negative!",
+        "0, 20, Page must be between 1 and 21474836!",
+        "-1, 20, Page must be between 1 and 21474836!",
+        "21474837, 20, Page must be between 1 and 21474836!",
         "1, 0, Size must be between 1 and 100!",
         "1, 101, Size must be between 1 and 100!"
     })

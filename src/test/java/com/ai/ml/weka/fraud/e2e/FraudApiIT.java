@@ -135,7 +135,9 @@ public class FraudApiIT {
         EVALUATIONS + "/999999, NOT_FOUND",
         EVALUATIONS + "/abc, BAD_REQUEST",
         EVALUATIONS + "?page=0, BAD_REQUEST",
-        EVALUATIONS + "?size=101, BAD_REQUEST"
+        EVALUATIONS + "?size=101, BAD_REQUEST",
+        ANALYSES + "?page=2147483647&size=100, BAD_REQUEST",
+        EVALUATIONS + "?page=2147483647&size=100, BAD_REQUEST"
     })
     void rejectsInvalidQuery(String uri, HttpStatus status) {
         this.client.get().uri(uri)

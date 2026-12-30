@@ -10,6 +10,7 @@ import java.util.Objects;
 public record PageWindowRequest(
     @Schema(defaultValue = "1")
     @Min(value = 1, message = "page must be at least 1")
+    @Max(value = PageWindow.MAX_PAGE, message = "page must be at most " + PageWindow.MAX_PAGE)
     Integer page,
 
     @Schema(defaultValue = "20")
