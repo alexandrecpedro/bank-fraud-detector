@@ -52,7 +52,7 @@ When changing the data, update `transactions.arff` and `transactions.csv` togeth
 - [x] Smoke test `docker compose --profile app up` with the API key hashes set.
 - [x] CI: build the Docker image (`docker build`).
 - [x] CI: add `concurrency` to cancel outdated runs of the same branch.
-- [ ] CI: pin the actions by commit SHA.
+- [x] CI: decided not to pin the actions by commit SHA; only official `actions/*` are used, referenced by version tag.
 - [x] Review the security code.
 
 ## About the use of AI
