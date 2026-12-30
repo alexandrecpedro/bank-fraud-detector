@@ -158,6 +158,8 @@ public class BankFraudDetectionControllerTest {
             Arguments.of(new FraudDetectionException("Weka failed!", new Exception()),
                 HttpStatus.INTERNAL_SERVER_ERROR, "The transaction could not be analyzed!"),
             Arguments.of(new IllegalStateException("Internal detail"),
+                HttpStatus.INTERNAL_SERVER_ERROR, "Unexpected error!"),
+            Arguments.of(new IllegalArgumentException("Internal detail"),
                 HttpStatus.INTERNAL_SERVER_ERROR, "Unexpected error!"));
     }
 

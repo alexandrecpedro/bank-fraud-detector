@@ -1,6 +1,8 @@
 package com.ai.ml.weka.fraud.presentation.rest.exception;
 
 import com.ai.ml.weka.fraud.domain.exception.*;
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataAccessResourceFailureException;
@@ -22,9 +24,9 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     private static final Logger  log = LoggerFactory.getLogger(ApiExceptionHandler.class);
 
     @Override
-    protected ResponseEntity<Object> handleMethodArgumentNotValid(
-            MethodArgumentNotValidException ex, HttpHeaders httpHeaders,
-            HttpStatusCode httpStatusCode, WebRequest webRequest
+    protected @Nullable ResponseEntity<Object> handleMethodArgumentNotValid(
+        @NonNull MethodArgumentNotValidException ex, @NonNull HttpHeaders httpHeaders,
+        @NonNull HttpStatusCode httpStatusCode, @NonNull WebRequest webRequest
     ) {
         List<String> errorMessages = ex.getBindingResult().getFieldErrors().stream()
                 .map(ApiExceptionHandler::toErrorMessage)
@@ -51,9 +53,9 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
     }
 
-    @ExceptionHandler(IllegalArgumentException.class)
-    public ProblemDetail handleInvalidArgument(IllegalArgumentException ex) {
-        log.warn("Invalid argument: {}", ex.getMessage());
+    @ExceptionHandler(InvalidRequestException.class)
+    public ProblemDetail handleInvalidRequest(InvalidRequestException ex) {
+        log.warn("Invalid request: {}", ex.getMessage());
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
     }
 
