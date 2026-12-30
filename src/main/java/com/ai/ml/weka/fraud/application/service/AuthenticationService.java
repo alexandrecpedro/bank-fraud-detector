@@ -23,7 +23,7 @@ public class AuthenticationService implements IAuthentication {
     private final ILoginAttemptsRepository loginAttemptsRepository;
     private final ISessionTokenRepository sessionTokenRepository;
     private final IAccessTokenIssuer accessTokenIssuer;
-    private final IRefreshTokenGenerator refreshTokenGenerator;
+    private final ISecretGenerator refreshTokenGenerator;
     private final Clock clock;
 
     /** Checked when the user does not exist, so that the response time does not reveal it. */
@@ -35,7 +35,7 @@ public class AuthenticationService implements IAuthentication {
                                  ILoginAttemptsRepository loginAttemptsRepository,
                                  ISessionTokenRepository sessionTokenRepository,
                                  IAccessTokenIssuer accessTokenIssuer,
-                                 IRefreshTokenGenerator refreshTokenGenerator,
+                                 ISecretGenerator refreshTokenGenerator,
                                  Clock clock) {
         this.userRepository = userRepository;
         this.piiHasher = piiHasher;
