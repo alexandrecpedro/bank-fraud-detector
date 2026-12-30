@@ -8,7 +8,7 @@ import java.nio.charset.StandardCharsets;
 public record Password(String value) {
 
     private static final int MIN_LENGTH = 12;
-    private static final int MAX_BYTES = 72; // BCrypt limit
+    private static final int MAX_BYTES = 72; // bounds the cost of hashing untrusted input
 
     public Password {
         if (value == null || value.isBlank() || value.length() < MIN_LENGTH
