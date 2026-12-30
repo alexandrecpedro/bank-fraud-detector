@@ -49,6 +49,11 @@ When changing the data, update `transactions.arff` and `transactions.csv` togeth
 - [x] Set up CI to run the tests.
 - [x] Use Testcontainers in `AppTest`, so it no longer depends on a running database.
 - [ ] In `pom.xml`, consider removing `hibernate-community-dialects` (seems unnecessary with PostgreSQL) and `spring-boot-starter` (redundant).
+- [ ] Smoke test `docker compose --profile app up` with the API key hashes set.
+- [ ] CI: build the Docker image (`docker build`).
+- [ ] CI: add `concurrency` to cancel outdated runs of the same branch.
+- [ ] CI: pin the actions by commit SHA.
+- [ ] Review the security code.
 
 ## About the use of AI
 
