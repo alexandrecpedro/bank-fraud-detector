@@ -139,6 +139,14 @@ docker compose --profile app down          # stop; the database volume is kept
 
 Without the profile only PostgreSQL starts, which leaves port 8080 free for `./mvnw spring-boot:run`. Ports are bound to `127.0.0.1`; change them with `APP_PORT` (application, profile only) and `DB_PORT` (database) in `.env`.
 
+### Production profile
+
+The `prod` profile turns off the API contract (`/v3/api-docs`) and Swagger UI, which answer 404. Set it in `.env`, or as an environment variable, for both ways of running the application:
+
+```sh
+SPRING_PROFILES_ACTIVE=prod   # empty for development
+```
+
 ## API
 
 Send the key in the `X-API-Key` header. A missing or unknown key answers 401, and a key without the required role answers 403, both as `ProblemDetail`. `ADMIN` can call every endpoint; `CLIENT` can only classify transactions.
@@ -254,7 +262,8 @@ The hooks need `bash` and `python3`. Personal settings go in `.claude/settings.l
 - [x] CI pipeline with coverage report
 - [x] PDF report of metrics and history
 - [x] API key authentication with roles
-- [ ] Rate limiting and a production profile (without Swagger)
+- [x] Production profile without Swagger and the API contract
+- [ ] Rate limiting
 
 See [IMPROVEMENTS.md](IMPROVEMENTS.md) for the full assessment.
 

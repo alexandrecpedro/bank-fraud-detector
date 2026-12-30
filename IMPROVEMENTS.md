@@ -41,7 +41,7 @@ When changing the data, update `transactions.arff` and `transactions.csv` togeth
 - [x] **Authorization:** `CLIENT` can only classify; history, training, evaluation, report and metrics need `ADMIN`.
 - [x] Test the authentication filter, the 401/403 handlers and the access rules end to end.
 - [ ] Rate limiting, to slow down abuse of the API.
-- [ ] In production, disable Swagger and `/v3/api-docs`.
+- [x] In production, disable Swagger and `/v3/api-docs`.
 
 ## 4. Engineering
 

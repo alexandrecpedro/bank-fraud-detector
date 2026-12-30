@@ -27,6 +27,7 @@ services:
     # Rebuilds on every "up" (cached layers), so the container never runs outdated code.
     pull_policy: build
     environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-}
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${DB_NAME:-bank_fraud}
       DB_USER: ${DB_USER:-bank_fraud}
       DB_PASSWORD: ${DB_PASSWORD:-bank_fraud}

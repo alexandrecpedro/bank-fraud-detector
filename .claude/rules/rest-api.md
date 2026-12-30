@@ -20,6 +20,7 @@ paths:
 - A new filter goes into `FraudAnalysisFilter`, `AnalysisSearchRequest` and the criteria list of `FraudAnalysisSpecifications`; prefer a `Map` or a dynamically traversed list over `if` chains.
 - Errors are returned as `ProblemDetail` by `ApiExceptionHandler`; 5xx responses carry no internal details.
 - Endpoints live under `/api/v1`, with OpenAPI annotations.
+- The `prod` profile (`SPRING_PROFILES_ACTIVE`) disables `/v3/api-docs` and Swagger UI; never set `spring.profiles.active` inside `application-prod.properties`.
 - Requests authenticate with `X-API-Key`; roles are `ERole.CLIENT` (predictions only) and `ERole.ADMIN` (everything). Public: health, Swagger UI and `/v3/api-docs`.
 - A new route must be added to `ACCESS_RULES` in `SecurityConfig`, otherwise it is denied.
 - 401 and 403 are written as `ProblemDetail` by the handlers in `security.handler`, not by `ApiExceptionHandler`.

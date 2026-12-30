@@ -19,7 +19,8 @@ import org.springframework.test.web.servlet.client.RestTestClient;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+// An empty value keeps the developer profile even when .env or the shell activates prod
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = "spring.profiles.active=")
 @AutoConfigureRestTestClient
 @Import({TestcontainersConfiguration.class, TestApiKeyConfiguration.class})
 class SecurityApiIT {
