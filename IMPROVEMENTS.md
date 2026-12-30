@@ -53,7 +53,7 @@ When changing the data, update `transactions.arff` and `transactions.csv` togeth
 - [ ] CI: build the Docker image (`docker build`).
 - [ ] CI: add `concurrency` to cancel outdated runs of the same branch.
 - [ ] CI: pin the actions by commit SHA.
-- [ ] Review the security code.
+- [x] Review the security code.
 
 ## About the use of AI
 
