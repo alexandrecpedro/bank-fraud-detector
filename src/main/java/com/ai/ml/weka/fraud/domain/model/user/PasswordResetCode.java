@@ -24,8 +24,4 @@ public record PasswordResetCode(UUID id, UUID userId, String codeHash, Instant i
     public boolean isUsable(Instant now) {
         return usedAt == null && now.isBefore(issuedAt.plus(LIFETIME));
     }
-
-    public PasswordResetCode use(Instant now) {
-        return new PasswordResetCode(id, userId, codeHash, issuedAt, now);
-    }
 }
