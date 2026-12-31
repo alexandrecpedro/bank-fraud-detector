@@ -7,12 +7,14 @@ import com.ai.ml.weka.fraud.domain.exception.InvalidRequestException;
 import com.ai.ml.weka.fraud.domain.model.user.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
 
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 
+@Service
 public class AuthenticationService implements IAuthentication {
     private static final Logger LOGGER = LoggerFactory.getLogger(AuthenticationService.class);
     private static final String EMAIL_MARKER = "@";
