@@ -44,6 +44,7 @@
     <jacoco.version>0.8.16</jacoco.version>
     <openpdf.version>4.0.1</openpdf.version>
     <archunit.version>1.5.1</archunit.version>
+    <bouncycastle.version>1.87</bouncycastle.version>
   </properties>
 
   <dependencyManagement>
@@ -103,6 +104,13 @@
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-security</artifactId>
+    </dependency>
+
+    <!-- Argon2id password hashing -->
+    <dependency>
+      <groupId>org.bouncycastle</groupId>
+      <artifactId>bcprov-jdk18on</artifactId>
+      <version>${bouncycastle.version}</version>
     </dependency>
 
     <!-- WEKA -->
