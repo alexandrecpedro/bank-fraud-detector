@@ -8,7 +8,7 @@ Prerequisites: JDK 25 and Docker.
 
 ```sh
 cp -n .env.example .env        # does not overwrite an existing .env; set both FRAUD_*_API_KEY_HASH (README)
-docker compose up -d --wait    # PostgreSQL only
+docker compose up -d --wait    # PostgreSQL and Mailpit (http://localhost:8025)
 ./mvnw spring-boot:run         # or: docker compose --profile app up -d --wait (not both, same port)
 ```
 

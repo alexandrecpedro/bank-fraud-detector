@@ -137,7 +137,9 @@ docker compose --profile app logs -f app   # follow the application logs
 docker compose --profile app down          # stop; the database volume is kept
 ```
 
-Without the profile only PostgreSQL starts, which leaves port 8080 free for `./mvnw spring-boot:run`. Ports are bound to `127.0.0.1`; change them with `APP_PORT` (application, profile only) and `DB_PORT` (database) in `.env`.
+Without the profile only PostgreSQL and Mailpit start, which leaves port 8080 free for `./mvnw spring-boot:run`. Ports are bound to `127.0.0.1`; change them with `APP_PORT` (application, profile only), `DB_PORT` (database), `MAIL_PORT` (SMTP) and `MAIL_UI_PORT` (mail inbox) in `.env`.
+
+[Mailpit](https://mailpit.axllent.org) is the local SMTP server: it delivers nothing outside your machine, and the emails the application sends are read at http://localhost:8025.
 
 ### Production profile
 
