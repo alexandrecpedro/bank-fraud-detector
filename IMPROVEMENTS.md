@@ -73,11 +73,10 @@ Replaces the API keys with registered users. Updated on 2026-12-30. Until it is 
 
 - [x] Domain model, input and output ports, and the registration, authentication, password change and password reset services.
 - [x] Migration `V7__create_user_authentication.sql` (committed: do not edit it).
-- [x] Tests for `Cpf`, `Email` and `Password`.
+- [x] Unit tests for the user domain classes and the four services; `clean verify` passes the coverage gate again.
 
 ### Next, in this order
 
-- [ ] Tests for the remaining domain classes (`LoginAttempts`, `SessionToken`, `PasswordResetCode`, `ApiUser`, `NewUser`, `Credentials`, `IssuedTokens`, `RegisteredUser`, `ERole`, exceptions) and for the four services. `clean verify` fails on the coverage gate until then, so do not push.
 - [ ] JPA entities and repositories, password and PII hashers, secret generator; annotate the services with `@Service`.
   - Saving a token creates its session only when absent, so a refresh cannot reactivate a revoked session.
   - `markReplaced` changes only a token that is neither replaced nor revoked.
