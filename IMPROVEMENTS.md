@@ -56,6 +56,13 @@ When changing the data, update `transactions.arff` and `transactions.csv` togeth
 - [x] CI: decided not to pin the actions by commit SHA; only official `actions/*` are used, referenced by version tag.
 - [x] Review the security code.
 
+## 5. Cleanup after tests (not started)
+
+- [ ] Subagent in `.claude/agents/` that runs on a cheaper model (`model: haiku`) and keeps project memory (`memory: project`) of what it found, removed and was told to keep.
+- [ ] It looks for leftovers of builds and tests: unnecessary files and shadow (orphaned or duplicated) files in the code, and unused resources in the environment (Docker images, containers, volumes or others).
+- [ ] It lists the candidates first and deletes only what the user authorizes. Never `.env`, `secrets/`, the database volumes or resources of other projects.
+- [ ] Consider a hook after commits to trigger it. Commits are made in IntelliJ, which Claude Code hooks do not see: it would need a Git `post-commit` hook, and that one should only report candidates.
+
 ## User authentication (in progress)
 
 Replaces the API keys with registered users. Updated on 2026-12-30. Until it is finished, the application still authenticates with `X-API-Key`.
