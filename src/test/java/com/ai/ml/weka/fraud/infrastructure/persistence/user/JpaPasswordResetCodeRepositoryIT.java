@@ -2,7 +2,7 @@ package com.ai.ml.weka.fraud.infrastructure.persistence.user;
 
 import com.ai.ml.weka.fraud.application.port.out.IPasswordResetCodeRepository;
 import com.ai.ml.weka.fraud.application.port.out.IUserRepository;
-import com.ai.ml.weka.fraud.domain.model.user.ApiUser;
+import com.ai.ml.weka.fraud.domain.model.user.User;
 import com.ai.ml.weka.fraud.domain.model.user.ERole;
 import com.ai.ml.weka.fraud.domain.model.user.PasswordResetCode;
 import com.ai.ml.weka.fraud.support.TestApiKeyConfiguration;
@@ -38,7 +38,7 @@ public class JpaPasswordResetCodeRepositoryIT {
 
     @BeforeEach
     void setUp() {
-        this.jdbcClient.sql("DELETE FROM api_user").update();
+        this.jdbcClient.sql("DELETE FROM users").update();
         this.userId = saveUser();
     }
 
@@ -87,7 +87,7 @@ public class JpaPasswordResetCodeRepositoryIT {
     }
 
     private UUID saveUser() {
-        ApiUser user = new ApiUser(UUID.randomUUID(), "Test User", randomHash(), randomHash(), randomHash(),
+        User user = new User(UUID.randomUUID(), "Test User", randomHash(), randomHash(), randomHash(),
             ERole.CLIENT, true, null, NOW);
         return this.userRepository.save(user).id();
     }

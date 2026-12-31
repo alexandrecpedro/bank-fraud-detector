@@ -8,21 +8,21 @@ import java.util.Optional;
 
 @Repository
 public class JpaTrainingDatasetRepository implements ITrainingDatasetRepository {
-    private final ISpringDataTrainingDatasetRepository springDataRepository;
+    private final ITrainingDatasetEntityRepository trainingDatasetEntityRepository;
 
-    public JpaTrainingDatasetRepository(ISpringDataTrainingDatasetRepository springDataRepository) {
-        this.springDataRepository = springDataRepository;
+    public JpaTrainingDatasetRepository(ITrainingDatasetEntityRepository trainingDatasetEntityRepository) {
+        this.trainingDatasetEntityRepository = trainingDatasetEntityRepository;
     }
 
     @Override
     public Optional<TrainingDataset> findByChecksum(String checksum) {
-        return this.springDataRepository.findByChecksum(checksum)
+        return this.trainingDatasetEntityRepository.findByChecksum(checksum)
             .map(TrainingDatasetEntity::toDomain);
     }
 
     @Override
     public TrainingDataset save(TrainingDataset dataset) {
-        return this.springDataRepository.save(TrainingDatasetEntity.fromDomain(dataset))
+        return this.trainingDatasetEntityRepository.save(TrainingDatasetEntity.fromDomain(dataset))
             .toDomain();
     }
 }

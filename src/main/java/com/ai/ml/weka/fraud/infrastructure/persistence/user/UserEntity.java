@@ -1,6 +1,6 @@
 package com.ai.ml.weka.fraud.infrastructure.persistence.user;
 
-import com.ai.ml.weka.fraud.domain.model.user.ApiUser;
+import com.ai.ml.weka.fraud.domain.model.user.User;
 import com.ai.ml.weka.fraud.domain.model.user.ERole;
 import jakarta.persistence.*;
 
@@ -8,8 +8,8 @@ import java.time.Instant;
 import java.util.UUID;
 
 @Entity
-@Table(name = "api_user")
-public class ApiUserEntity {
+@Table(name = "users")
+public class UserEntity {
     @Id
     private UUID id;
 
@@ -38,11 +38,11 @@ public class ApiUserEntity {
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
-    protected ApiUserEntity() {
+    protected UserEntity() {
     }
 
-    static ApiUserEntity fromDomain(ApiUser user) {
-        ApiUserEntity entity = new ApiUserEntity();
+    static UserEntity fromDomain(User user) {
+        UserEntity entity = new UserEntity();
         entity.id = user.id();
         entity.name = user.name();
         entity.emailHash = user.emailHash();
@@ -55,8 +55,8 @@ public class ApiUserEntity {
         return entity;
     }
 
-    ApiUser toDomain() {
-        return new ApiUser(
+    User toDomain() {
+        return new User(
             id, name, emailHash, cpfHash, passwordHash, role, active, createdBy, createdAt);
     }
 }

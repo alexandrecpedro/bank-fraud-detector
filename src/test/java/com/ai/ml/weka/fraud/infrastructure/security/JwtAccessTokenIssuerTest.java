@@ -1,6 +1,6 @@
 package com.ai.ml.weka.fraud.infrastructure.security;
 
-import com.ai.ml.weka.fraud.domain.model.user.ApiUser;
+import com.ai.ml.weka.fraud.domain.model.user.User;
 import com.ai.ml.weka.fraud.domain.model.user.ERole;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
@@ -32,7 +32,7 @@ public class JwtAccessTokenIssuerTest {
     private final Instant issuedAt = Instant.now().truncatedTo(ChronoUnit.SECONDS);
     private final Instant expiresAt = issuedAt.plus(Duration.ofMinutes(15));
 
-    private final ApiUser user = new ApiUser(
+    private final User user = new User(
         UUID.randomUUID(), "Maria Silva", UUID.randomUUID().toString(), UUID.randomUUID().toString(),
         UUID.randomUUID().toString(), ERole.CLIENT, true, null, issuedAt);
 

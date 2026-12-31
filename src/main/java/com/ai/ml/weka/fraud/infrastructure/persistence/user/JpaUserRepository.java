@@ -2,7 +2,7 @@ package com.ai.ml.weka.fraud.infrastructure.persistence.user;
 
 import com.ai.ml.weka.fraud.application.port.out.IUserRepository;
 import com.ai.ml.weka.fraud.domain.exception.DuplicateUserException;
-import com.ai.ml.weka.fraud.domain.model.user.ApiUser;
+import com.ai.ml.weka.fraud.domain.model.user.User;
 import com.ai.ml.weka.fraud.domain.model.user.ERole;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -15,18 +15,18 @@ import java.util.UUID;
 @Repository
 public class JpaUserRepository implements IUserRepository {
     private static final Set<String> DUPLICATE_USER_CONSTRAINTS =
-        Set.of("uq_api_user_email_hash", "uq_api_user_cpf_hash");
+        Set.of("uq_users_email_hash", "uq_users_cpf_hash");
 
-    private final ISpringDataApiUserRepository springDataApiUserRepository;
+    private final IUserEntityRepository userEntityRepository;
 
-    public JpaUserRepository(ISpringDataApiUserRepository springDataApiUserRepository) {
-        this.springDataApiUserRepository = springDataApiUserRepository;
+    public JpaUserRepository(IUserEntityRepository userEntityRepository) {
+        this.userEntityRepository = userEntityRepository;
     }
 
     @Override
-    public ApiUser save(ApiUser user) {
+    public User save(User user) {
         try {
-            return this.springDataApiUserRepository.saveAndFlush(ApiUserEntity.fromDomain(user))
+            return this.userEntityRepository.saveAndFlush(UserEntity.fromDomain(user))
                 .toDomain();
         } catch (DataIntegrityViolationException failure) {
             throw translate(failure);
@@ -34,26 +34,26 @@ public class JpaUserRepository implements IUserRepository {
     }
 
     @Override
-    public Optional<ApiUser> findById(UUID id) {
-        return this.springDataApiUserRepository.findById(id)
-            .map(ApiUserEntity::toDomain);
+    public Optional<User> findById(UUID id) {
+        return this.userEntityRepository.findById(id)
+            .map(UserEntity::toDomain);
     }
 
     @Override
-    public Optional<ApiUser> findByEmailHash(String emailHash) {
-        return this.springDataApiUserRepository.findByEmailHash(emailHash)
-            .map(ApiUserEntity::toDomain);
+    public Optional<User> findByEmailHash(String emailHash) {
+        return this.userEntityRepository.findByEmailHash(emailHash)
+            .map(UserEntity::toDomain);
     }
 
     @Override
-    public Optional<ApiUser> findByCpfHash(String cpfHash) {
-        return this.springDataApiUserRepository.findByCpfHash(cpfHash)
-            .map(ApiUserEntity::toDomain);
+    public Optional<User> findByCpfHash(String cpfHash) {
+        return this.userEntityRepository.findByCpfHash(cpfHash)
+            .map(UserEntity::toDomain);
     }
 
     @Override
     public boolean existsActiveByRole(ERole role) {
-        return this.springDataApiUserRepository.existsByRoleAndActiveTrue(role);
+        return this.userEntityRepository.existsByRoleAndActiveTrue(role);
     }
 
     private static RuntimeException translate(DataIntegrityViolationException failure) {

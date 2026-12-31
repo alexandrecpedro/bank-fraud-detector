@@ -53,13 +53,13 @@ public class AuthenticationService implements IAuthentication {
     @Override
     public IssuedTokens login(Credentials credentials) {
         Instant now = this.clock.instant();
-        Optional<ApiUser> found = findByLogin(credentials.login());
+        Optional<User> found = findByLogin(credentials.login());
         boolean passwordMatches = this.passwordHasher.matches(
             credentials.password(),
-            found.map(ApiUser::passwordHash).orElse(this.unknownUserHash));
+            found.map(User::passwordHash).orElse(this.unknownUserHash));
 
-        ApiUser user = found
-            .filter(ApiUser::active)
+        User user = found
+            .filter(User::active)
             .filter(candidate -> !this.loginAttemptsRepository.findByUserId(candidate.id()).isLocked(now))
             .orElseThrow(InvalidCredentialsException::new);
 
@@ -88,8 +88,8 @@ public class AuthenticationService implements IAuthentication {
             throw new InvalidCredentialsException();
         }
 
-        ApiUser user = this.userRepository.findById(current.userId())
-            .filter(ApiUser::active)
+        User user = this.userRepository.findById(current.userId())
+            .filter(User::active)
             .orElseThrow(InvalidCredentialsException::new);
 
         if (!this.sessionTokenRepository.markReplaced(current.id(), now)) {
@@ -104,7 +104,7 @@ public class AuthenticationService implements IAuthentication {
         LOGGER.info("Session {} ended", sessionId);
     }
 
-    private Optional<ApiUser> findByLogin(String login) {
+    private Optional<User> findByLogin(String login) {
         try {
             return login.contains(EMAIL_MARKER)
                 ? this.userRepository.findByEmailHash(this.piiHasher.hash(new Email(login)))
@@ -120,7 +120,7 @@ public class AuthenticationService implements IAuthentication {
         return new InvalidCredentialsException();
     }
 
-    private IssuedTokens issueTokens(ApiUser user, UUID sessionId, Instant now) {
+    private IssuedTokens issueTokens(User user, UUID sessionId, Instant now) {
         String refreshToken = this.refreshTokenGenerator.generate();
         SessionToken session = new SessionToken(
             UUID.randomUUID(),

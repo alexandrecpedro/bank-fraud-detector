@@ -27,7 +27,7 @@ public class JpaTrainingDatasetRepositoryTest {
     ));
 
     @Mock
-    private ISpringDataTrainingDatasetRepository springDataRepository;
+    private ITrainingDatasetEntityRepository trainingDatasetEntityRepository;
 
     @InjectMocks
     private JpaTrainingDatasetRepository repository;
@@ -37,7 +37,7 @@ public class JpaTrainingDatasetRepositoryTest {
 
     @Test
     void savesDatasetAsEntity() {
-        when(this.springDataRepository.save(this.entityCaptor.capture())).then(returnsFirstArg());
+        when(this.trainingDatasetEntityRepository.save(this.entityCaptor.capture())).then(returnsFirstArg());
 
         TrainingDataset saved = this.repository.save(DATASET);
 
@@ -47,7 +47,7 @@ public class JpaTrainingDatasetRepositoryTest {
 
     @Test
     void findsDatasetByChecksum() {
-        when(this.springDataRepository.findByChecksum(DATASET.checksum()))
+        when(this.trainingDatasetEntityRepository.findByChecksum(DATASET.checksum()))
             .thenReturn(Optional.of(TrainingDatasetEntity.fromDomain(DATASET)));
 
         assertThat(this.repository.findByChecksum(DATASET.checksum())).contains(DATASET);
@@ -55,7 +55,7 @@ public class JpaTrainingDatasetRepositoryTest {
 
     @Test
     void returnsEmptyWhenChecksumIsUnknown() {
-        when(this.springDataRepository.findByChecksum("unknown")).thenReturn(Optional.empty());
+        when(this.trainingDatasetEntityRepository.findByChecksum("unknown")).thenReturn(Optional.empty());
 
         assertThat(this.repository.findByChecksum("unknown")).isEmpty();
     }

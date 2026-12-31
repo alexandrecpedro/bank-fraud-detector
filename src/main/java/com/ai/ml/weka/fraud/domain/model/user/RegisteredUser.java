@@ -5,7 +5,7 @@ import java.util.UUID;
 
 public record RegisteredUser(UUID id, String name, ERole role, boolean active, Instant createdAt) {
 
-    public static RegisteredUser from(ApiUser user) {
+    public static RegisteredUser from(User user) {
         return new RegisteredUser(user.id(), user.name(), user.role(), user.active(), user.createdAt());
     }
 }

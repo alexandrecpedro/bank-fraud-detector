@@ -8,15 +8,15 @@ import org.springframework.data.jpa.repository.Lock;
 import java.util.Optional;
 import java.util.UUID;
 
-public interface ISpringDataApiUserRepository extends JpaRepository<ApiUserEntity, UUID> {
+public interface IUserEntityRepository extends JpaRepository<UserEntity, UUID> {
 
-    Optional<ApiUserEntity> findByEmailHash(String emailHash);
+    Optional<UserEntity> findByEmailHash(String emailHash);
 
-    Optional<ApiUserEntity> findByCpfHash(String cpfHash);
+    Optional<UserEntity> findByCpfHash(String cpfHash);
 
     boolean existsByRoleAndActiveTrue(ERole role);
 
     /** Locks the user row until the transaction ends, so that changes about the user run one at a time. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    Optional<ApiUserEntity> findWithLockById(UUID id);
+    Optional<UserEntity> findWithLockById(UUID id);
 }

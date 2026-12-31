@@ -55,7 +55,7 @@ public class PasswordResetServiceTest {
     @Captor
     private ArgumentCaptor<PasswordResetCode> savedCode;
     @Captor
-    private ArgumentCaptor<ApiUser> savedUser;
+    private ArgumentCaptor<User> savedUser;
     @Captor
     private ArgumentCaptor<UnaryOperator<LoginAttempts>> attemptsChange;
 
@@ -171,7 +171,7 @@ public class PasswordResetServiceTest {
         assertNothingChanged();
     }
 
-    private void givenTheEmailBelongsTo(ApiUser user) {
+    private void givenTheEmailBelongsTo(User user) {
         when(this.piiHasher.hash(EMAIL)).thenReturn("email-hash");
         when(this.userRepository.findByEmailHash("email-hash")).thenReturn(Optional.of(user));
     }
@@ -195,8 +195,8 @@ public class PasswordResetServiceTest {
         return new PasswordResetCode(CODE_ID, USER_ID, CODE_HASH, issuedAt, usedAt);
     }
 
-    private static ApiUser user(boolean active) {
-        return new ApiUser(USER_ID, "Ana", "email-hash", "cpf-hash", "password-hash",
+    private static User user(boolean active) {
+        return new User(USER_ID, "Ana", "email-hash", "cpf-hash", "password-hash",
             ERole.CLIENT, active, null, NOW);
     }
 }

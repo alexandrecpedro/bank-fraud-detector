@@ -11,7 +11,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.*;
 
-public class ApiUserTest {
+public class UserTest {
     private static final Instant CREATED_AT = Instant.parse("2026-01-01T10:00:00Z");
     private static final UUID ID = UUID.randomUUID();
 
@@ -41,8 +41,8 @@ public class ApiUserTest {
 
     @Test
     void letsAnActiveUserRegisterOnlyTheRolesItsRoleAllows() {
-        ApiUser admin = user("Ana", ERole.ADMIN, true);
-        ApiUser client = user("Bia", ERole.CLIENT, true);
+        User admin = user("Ana", ERole.ADMIN, true);
+        User client = user("Bia", ERole.CLIENT, true);
 
         assertThat(admin.canCreate(ERole.ADMIN)).isTrue();
         assertThat(admin.canCreate(ERole.CLIENT)).isTrue();
@@ -52,16 +52,16 @@ public class ApiUserTest {
 
     @Test
     void doesNotLetAnInactiveUserRegisterAnyone() {
-        ApiUser admin = user("Ana", ERole.ADMIN, false);
+        User admin = user("Ana", ERole.ADMIN, false);
 
         assertThat(admin.canCreate(ERole.CLIENT)).isFalse();
     }
 
     @Test
     void changesOnlyThePasswordHash() {
-        ApiUser original = user("Ana", ERole.CLIENT, true);
+        User original = user("Ana", ERole.CLIENT, true);
 
-        ApiUser changed = original.withPasswordHash("new-password-hash");
+        User changed = original.withPasswordHash("new-password-hash");
 
         assertThat(changed.passwordHash()).isEqualTo("new-password-hash");
         assertThat(changed).usingRecursiveComparison()
@@ -72,29 +72,29 @@ public class ApiUserTest {
     @Test
     void neverExposesHashesOrTheNameAsText() {
         assertThat(user("Ana", ERole.CLIENT, true))
-            .hasToString("ApiUser[id=" + ID + ", role=CLIENT, active=true]");
+            .hasToString("User[id=" + ID + ", role=CLIENT, active=true]");
     }
 
     @Test
     void requiresTheIdentificationEmailPasswordRoleAndCreationInstant() {
         assertThatNullPointerException()
-            .isThrownBy(() -> new ApiUser(null, "Ana", "email", null, "password", ERole.CLIENT, true, null, CREATED_AT))
+            .isThrownBy(() -> new User(null, "Ana", "email", null, "password", ERole.CLIENT, true, null, CREATED_AT))
             .withMessage("id");
         assertThatNullPointerException()
-            .isThrownBy(() -> new ApiUser(ID, "Ana", null, null, "password", ERole.CLIENT, true, null, CREATED_AT))
+            .isThrownBy(() -> new User(ID, "Ana", null, null, "password", ERole.CLIENT, true, null, CREATED_AT))
             .withMessage("emailHash");
         assertThatNullPointerException()
-            .isThrownBy(() -> new ApiUser(ID, "Ana", "email", null, null, ERole.CLIENT, true, null, CREATED_AT))
+            .isThrownBy(() -> new User(ID, "Ana", "email", null, null, ERole.CLIENT, true, null, CREATED_AT))
             .withMessage("passwordHash");
         assertThatNullPointerException()
-            .isThrownBy(() -> new ApiUser(ID, "Ana", "email", null, "password", null, true, null, CREATED_AT))
+            .isThrownBy(() -> new User(ID, "Ana", "email", null, "password", null, true, null, CREATED_AT))
             .withMessage("role");
         assertThatNullPointerException()
-            .isThrownBy(() -> new ApiUser(ID, "Ana", "email", null, "password", ERole.CLIENT, true, null, null))
+            .isThrownBy(() -> new User(ID, "Ana", "email", null, "password", ERole.CLIENT, true, null, null))
             .withMessage("createdAt");
     }
 
-    private static ApiUser user(String name, ERole role, boolean active) {
-        return new ApiUser(ID, name, "email-hash", "cpf-hash", "password-hash", role, active, null, CREATED_AT);
+    private static User user(String name, ERole role, boolean active) {
+        return new User(ID, name, "email-hash", "cpf-hash", "password-hash", role, active, null, CREATED_AT);
     }
 }

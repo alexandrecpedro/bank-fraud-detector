@@ -24,20 +24,20 @@ public class JpaFraudAnalysisRepository implements IFraudAnalysisRepository {
         true, Sort.Direction.ASC,
         false, Sort.Direction.DESC);
 
-    private final ISpringDataFraudAnalysisRepository springDataRepository;
+    private final IFraudAnalysisEntityRepository fraudAnalysisEntityRepository;
 
-    public JpaFraudAnalysisRepository(ISpringDataFraudAnalysisRepository springDataRepository) {
-        this.springDataRepository = springDataRepository;
+    public JpaFraudAnalysisRepository(IFraudAnalysisEntityRepository fraudAnalysisEntityRepository) {
+        this.fraudAnalysisEntityRepository = fraudAnalysisEntityRepository;
     }
 
     @Override
     public void save(FraudAnalysis fraudAnalysis) {
-        this.springDataRepository.save(FraudAnalysisEntity.fromDomain(fraudAnalysis));
+        this.fraudAnalysisEntityRepository.save(FraudAnalysisEntity.fromDomain(fraudAnalysis));
     }
 
     @Override
     public PagedResult<FraudAnalysis> find(FraudAnalysisFilter fraudAnalysisFilter, PageQuery pageQuery) {
-        Page<FraudAnalysisEntity> page = this.springDataRepository.findAll(
+        Page<FraudAnalysisEntity> page = this.fraudAnalysisEntityRepository.findAll(
             FraudAnalysisSpecifications.matching(fraudAnalysisFilter), toPageable(pageQuery)
         );
 
@@ -51,7 +51,7 @@ public class JpaFraudAnalysisRepository implements IFraudAnalysisRepository {
 
     @Override
     public Optional<FraudAnalysis> findById(long id) {
-        return this.springDataRepository.findById(id)
+        return this.fraudAnalysisEntityRepository.findById(id)
             .map(FraudAnalysisEntity::toDomain);
     }
 

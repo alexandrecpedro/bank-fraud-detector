@@ -35,7 +35,7 @@ public class JpaModelEvaluationRepositoryTest {
     private static final long TOTAL_ELEMENTS = 1000;
 
     @Mock
-    private ISpringDataModelEvaluationRepository springDataModelEvaluationRepository;
+    private IModelEvaluationEntityRepository modelEvaluationEntityRepository;
 
     @InjectMocks
     private JpaModelEvaluationRepository modelEvaluationRepository;
@@ -58,7 +58,7 @@ public class JpaModelEvaluationRepositoryTest {
     @ParameterizedTest
     @MethodSource("snapshots")
     void savesSnapshotAsEntity(ModelEvaluationSnapshot snapshot) {
-        when(this.springDataModelEvaluationRepository.save(this.entityCaptor.capture())).then(returnsFirstArg());
+        when(this.modelEvaluationEntityRepository.save(this.entityCaptor.capture())).then(returnsFirstArg());
 
         ModelEvaluationSnapshot saved = this.modelEvaluationRepository.save(snapshot);
 
@@ -69,7 +69,7 @@ public class JpaModelEvaluationRepositoryTest {
     @ParameterizedTest
     @MethodSource("snapshots")
     void findsLatestSnapshot(ModelEvaluationSnapshot snapshot) {
-        when(this.springDataModelEvaluationRepository.findFirstByOrderByEvaluatedAtDescIdDesc())
+        when(this.modelEvaluationEntityRepository.findFirstByOrderByEvaluatedAtDescIdDesc())
             .thenReturn(Optional.of(ModelEvaluationEntity.fromDomain(snapshot)));
 
         assertThat(this.modelEvaluationRepository.findLatest()).contains(snapshot);
@@ -77,7 +77,7 @@ public class JpaModelEvaluationRepositoryTest {
 
     @Test
     void returnsEmptyWhenNothingWasEvaluated() {
-        when(this.springDataModelEvaluationRepository.findFirstByOrderByEvaluatedAtDescIdDesc()).thenReturn(Optional.empty());
+        when(this.modelEvaluationEntityRepository.findFirstByOrderByEvaluatedAtDescIdDesc()).thenReturn(Optional.empty());
 
         assertThat(this.modelEvaluationRepository.findLatest()).isEmpty();
     }
@@ -85,7 +85,7 @@ public class JpaModelEvaluationRepositoryTest {
     @ParameterizedTest
     @MethodSource("snapshots")
     void findsSnapshotById(ModelEvaluationSnapshot snapshot) {
-        when(this.springDataModelEvaluationRepository.findById(EVALUATION_ID))
+        when(this.modelEvaluationEntityRepository.findById(EVALUATION_ID))
             .thenReturn(Optional.of(ModelEvaluationEntity.fromDomain(snapshot)));
 
         assertThat(this.modelEvaluationRepository.findById(EVALUATION_ID)).contains(snapshot);
@@ -93,7 +93,7 @@ public class JpaModelEvaluationRepositoryTest {
 
     @Test
     void returnsEmptyWhenTheIdDoesNotExist() {
-        when(this.springDataModelEvaluationRepository.findById(EVALUATION_ID)).thenReturn(Optional.empty());
+        when(this.modelEvaluationEntityRepository.findById(EVALUATION_ID)).thenReturn(Optional.empty());
 
         assertThat(this.modelEvaluationRepository.findById(EVALUATION_ID)).isEmpty();
     }
@@ -105,7 +105,7 @@ public class JpaModelEvaluationRepositoryTest {
         List<ModelEvaluationEntity> entities = snapshots.stream()
             .map(ModelEvaluationEntity::fromDomain)
             .toList();
-        when(this.springDataModelEvaluationRepository.findAll(this.pageableCaptor.capture()))
+        when(this.modelEvaluationEntityRepository.findAll(this.pageableCaptor.capture()))
             .thenReturn(new PageImpl<>(entities, PageRequest.of(page - 1, size), TOTAL_ELEMENTS));
 
         PagedResult<ModelEvaluationSnapshot> result =

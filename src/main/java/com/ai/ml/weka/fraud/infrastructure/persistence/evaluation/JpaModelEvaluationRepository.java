@@ -18,33 +18,33 @@ public class JpaModelEvaluationRepository implements IModelEvaluationRepository 
     private static final Sort NEWEST_FIRST =
         Sort.by(Sort.Direction.DESC, EVALUATED_AT_ATTRIBUTE, ID_ATTRIBUTE);
 
-    private final ISpringDataModelEvaluationRepository springDataModelEvaluationRepository;
+    private final IModelEvaluationEntityRepository modelEvaluationEntityRepository;
 
-    public JpaModelEvaluationRepository(ISpringDataModelEvaluationRepository springDataModelEvaluationRepository) {
-        this.springDataModelEvaluationRepository = springDataModelEvaluationRepository;
+    public JpaModelEvaluationRepository(IModelEvaluationEntityRepository modelEvaluationEntityRepository) {
+        this.modelEvaluationEntityRepository = modelEvaluationEntityRepository;
     }
 
     @Override
     public ModelEvaluationSnapshot save(ModelEvaluationSnapshot snapshot) {
-        return this.springDataModelEvaluationRepository.save(ModelEvaluationEntity.fromDomain(snapshot))
+        return this.modelEvaluationEntityRepository.save(ModelEvaluationEntity.fromDomain(snapshot))
             .toDomain();
     }
 
     @Override
     public Optional<ModelEvaluationSnapshot> findLatest() {
-        return this.springDataModelEvaluationRepository.findFirstByOrderByEvaluatedAtDescIdDesc()
+        return this.modelEvaluationEntityRepository.findFirstByOrderByEvaluatedAtDescIdDesc()
             .map(ModelEvaluationEntity::toDomain);
     }
 
     @Override
     public Optional<ModelEvaluationSnapshot> findById(Long id) {
-        return this.springDataModelEvaluationRepository.findById(id)
+        return this.modelEvaluationEntityRepository.findById(id)
             .map(ModelEvaluationEntity::toDomain);
     }
 
     @Override
     public PagedResult<ModelEvaluationSnapshot> findAll(PageWindow pageWindow) {
-        Page<ModelEvaluationEntity> page = this.springDataModelEvaluationRepository.findAll(toPageable(pageWindow));
+        Page<ModelEvaluationEntity> page = this.modelEvaluationEntityRepository.findAll(toPageable(pageWindow));
 
         return new PagedResult<>(
             page.map(ModelEvaluationEntity::toDomain).getContent(),

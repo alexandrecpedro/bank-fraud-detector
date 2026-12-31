@@ -9,7 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 import java.util.UUID;
 
-public interface ISpringDataAuthSessionRepository extends JpaRepository<AuthSessionEntity, UUID> {
+public interface IAuthSessionEntityRepository extends JpaRepository<AuthSessionEntity, UUID> {
 
     boolean existsByIdAndRevokedAtIsNull(UUID id);
 

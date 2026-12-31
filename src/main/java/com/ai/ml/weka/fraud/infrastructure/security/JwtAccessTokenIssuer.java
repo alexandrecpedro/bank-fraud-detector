@@ -1,7 +1,7 @@
 package com.ai.ml.weka.fraud.infrastructure.security;
 
 import com.ai.ml.weka.fraud.application.port.out.IAccessTokenIssuer;
-import com.ai.ml.weka.fraud.domain.model.user.ApiUser;
+import com.ai.ml.weka.fraud.domain.model.user.User;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
@@ -25,7 +25,7 @@ public class JwtAccessTokenIssuer implements IAccessTokenIssuer {
     }
 
     @Override
-    public String issue(ApiUser user, UUID sessionId, Instant issuedAt, Instant expiresAt) {
+    public String issue(User user, UUID sessionId, Instant issuedAt, Instant expiresAt) {
         JwtClaimsSet claims = JwtClaimsSet.builder()
             .subject(user.id().toString())
             .claim(ETokenClaim.SESSION_ID.claimName(), sessionId.toString())

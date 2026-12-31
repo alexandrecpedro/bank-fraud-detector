@@ -49,7 +49,7 @@ public class PasswordResetService implements IPasswordReset {
     @Override
     public void requestReset(Email email) {
         this.userRepository.findByEmailHash(this.piiHasher.hash(email))
-            .filter(ApiUser::active)
+            .filter(User::active)
             .ifPresent(user -> this.sendNewCode(user, email));
     }
 
@@ -60,8 +60,8 @@ public class PasswordResetService implements IPasswordReset {
             .findByCodeHash(this.secretGenerator.hash(code))
             .filter(candidate -> candidate.isUsable(now))
             .orElseThrow(InvalidCredentialsException::new);
-        ApiUser user = this.userRepository.findById(resetCode.userId())
-            .filter(ApiUser::active)
+        User user = this.userRepository.findById(resetCode.userId())
+            .filter(User::active)
             .orElseThrow(InvalidCredentialsException::new);
 
         if (!this.resetCodeRepository.markUsed(resetCode.id(), now)) {
@@ -74,7 +74,7 @@ public class PasswordResetService implements IPasswordReset {
         LOGGER.info("User {} reset the password", user.id());
     }
 
-    private void sendNewCode(ApiUser user, Email email) {
+    private void sendNewCode(User user, Email email) {
         Instant now = this.clock.instant();
         String code = this.secretGenerator.generate();
 

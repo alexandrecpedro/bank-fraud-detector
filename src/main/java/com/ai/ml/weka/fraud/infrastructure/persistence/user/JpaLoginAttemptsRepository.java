@@ -11,11 +11,11 @@ import java.util.function.UnaryOperator;
 @Repository
 public class JpaLoginAttemptsRepository implements ILoginAttemptsRepository {
 
-    private final ISpringDataLoginAttemptRepository attemptRepository;
-    private final ISpringDataApiUserRepository userRepository;
+    private final ILoginAttemptEntityRepository attemptRepository;
+    private final IUserEntityRepository userRepository;
 
-    public JpaLoginAttemptsRepository(ISpringDataLoginAttemptRepository attemptRepository,
-                                      ISpringDataApiUserRepository userRepository) {
+    public JpaLoginAttemptsRepository(ILoginAttemptEntityRepository attemptRepository,
+                                      IUserEntityRepository userRepository) {
         this.attemptRepository = attemptRepository;
         this.userRepository = userRepository;
     }

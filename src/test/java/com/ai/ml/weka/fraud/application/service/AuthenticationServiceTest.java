@@ -215,7 +215,7 @@ public class AuthenticationServiceTest {
         verify(this.sessionTokenRepository).revokeSession(SESSION_ID, NOW);
     }
 
-    private void emailBelongsTo(ApiUser user) {
+    private void emailBelongsTo(User user) {
         when(this.piiHasher.hash(new Email(EMAIL))).thenReturn("email-hash");
         when(this.userRepository.findByEmailHash("email-hash")).thenReturn(Optional.of(user));
     }
@@ -255,8 +255,8 @@ public class AuthenticationServiceTest {
             .isInstanceOf(InvalidCredentialsException.class);
     }
 
-    private static ApiUser user(boolean active) {
-        return new ApiUser(USER_ID, "Ana", "email-hash", "cpf-hash", "password-hash",
+    private static User user(boolean active) {
+        return new User(USER_ID, "Ana", "email-hash", "cpf-hash", "password-hash",
             ERole.CLIENT, active, null, NOW);
     }
 

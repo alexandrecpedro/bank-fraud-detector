@@ -11,7 +11,7 @@ import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 
-public interface ISpringDataSessionTokenRepository extends JpaRepository<SessionTokenEntity, UUID> {
+public interface ISessionTokenEntityRepository extends JpaRepository<SessionTokenEntity, UUID> {
 
     @EntityGraph(attributePaths = "session")
     Optional<SessionTokenEntity> findByRefreshTokenHash(String refreshTokenHash);

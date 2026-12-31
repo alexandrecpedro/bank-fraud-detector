@@ -2,7 +2,7 @@ package com.ai.ml.weka.fraud.infrastructure.persistence.user;
 
 import com.ai.ml.weka.fraud.application.port.out.IUserRepository;
 import com.ai.ml.weka.fraud.domain.exception.DuplicateUserException;
-import com.ai.ml.weka.fraud.domain.model.user.ApiUser;
+import com.ai.ml.weka.fraud.domain.model.user.User;
 import com.ai.ml.weka.fraud.domain.model.user.ERole;
 import com.ai.ml.weka.fraud.support.TestApiKeyConfiguration;
 import com.ai.ml.weka.fraud.support.TestcontainersConfiguration;
@@ -33,13 +33,13 @@ public class JpaUserRepositoryIT {
 
     @BeforeEach
     void setUp() {
-        this.jdbcClient.sql("DELETE FROM api_user").update();
+        this.jdbcClient.sql("DELETE FROM users").update();
     }
 
     @Test
     void restoresSavedUserByIdEmailAndCpf() {
-        ApiUser admin = this.userRepository.save(user(randomHash(), null, ERole.ADMIN, null));
-        ApiUser client = user(randomHash(), randomHash(), ERole.CLIENT, admin.id());
+        User admin = this.userRepository.save(user(randomHash(), null, ERole.ADMIN, null));
+        User client = user(randomHash(), randomHash(), ERole.CLIENT, admin.id());
 
         this.userRepository.save(client);
 
@@ -50,8 +50,8 @@ public class JpaUserRepositoryIT {
 
     @Test
     void updatesExistingUser() {
-        ApiUser saved = this.userRepository.save(user(randomHash(), randomHash(), ERole.CLIENT, null));
-        ApiUser changed = saved.withPasswordHash(randomHash());
+        User saved = this.userRepository.save(user(randomHash(), randomHash(), ERole.CLIENT, null));
+        User changed = saved.withPasswordHash(randomHash());
 
         this.userRepository.save(changed);
 
@@ -60,8 +60,8 @@ public class JpaUserRepositoryIT {
 
     @Test
     void rejectsRepeatedEmail() {
-        ApiUser first = this.userRepository.save(user(randomHash(), randomHash(), ERole.CLIENT, null));
-        ApiUser second = user(first.emailHash(), randomHash(), ERole.CLIENT, null);
+        User first = this.userRepository.save(user(randomHash(), randomHash(), ERole.CLIENT, null));
+        User second = user(first.emailHash(), randomHash(), ERole.CLIENT, null);
 
         assertThatThrownBy(() -> this.userRepository.save(second))
             .isInstanceOf(DuplicateUserException.class);
@@ -69,8 +69,8 @@ public class JpaUserRepositoryIT {
 
     @Test
     void rejectsRepeatedCpf() {
-        ApiUser first = this.userRepository.save(user(randomHash(), randomHash(), ERole.CLIENT, null));
-        ApiUser second = user(randomHash(), first.cpfHash(), ERole.CLIENT, null);
+        User first = this.userRepository.save(user(randomHash(), randomHash(), ERole.CLIENT, null));
+        User second = user(randomHash(), first.cpfHash(), ERole.CLIENT, null);
 
         assertThatThrownBy(() -> this.userRepository.save(second))
             .isInstanceOf(DuplicateUserException.class);
@@ -78,7 +78,7 @@ public class JpaUserRepositoryIT {
 
     @Test
     void keepsOtherIntegrityFailures() {
-        ApiUser orphan = user(randomHash(), randomHash(), ERole.CLIENT, UUID.randomUUID());
+        User orphan = user(randomHash(), randomHash(), ERole.CLIENT, UUID.randomUUID());
 
         assertThatThrownBy(() -> this.userRepository.save(orphan))
             .isInstanceOf(DataIntegrityViolationException.class);
@@ -92,8 +92,8 @@ public class JpaUserRepositoryIT {
         assertThat(this.userRepository.existsActiveByRole(ERole.ADMIN)).isFalse();
     }
 
-    private static ApiUser user(String emailHash, String cpfHash, ERole role, UUID createdBy) {
-        return new ApiUser(
+    private static User user(String emailHash, String cpfHash, ERole role, UUID createdBy) {
+        return new User(
             UUID.randomUUID(), "Test User", emailHash, cpfHash, randomHash(), role, true, createdBy, CREATED_AT);
     }
 

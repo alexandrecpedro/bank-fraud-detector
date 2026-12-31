@@ -1,6 +1,6 @@
 package com.ai.ml.weka.fraud.infrastructure.security;
 
-import com.ai.ml.weka.fraud.domain.model.user.ApiUser;
+import com.ai.ml.weka.fraud.domain.model.user.User;
 import com.ai.ml.weka.fraud.domain.model.user.AuthenticatedUser;
 import com.ai.ml.weka.fraud.domain.model.user.ERole;
 import org.junit.jupiter.api.Test;
@@ -30,7 +30,7 @@ public class JwtAccessTokenVerifierTest {
     private final Instant expiresAt = issuedAt.plus(Duration.ofMinutes(15));
 
     private final UUID sessionId = UUID.randomUUID();
-    private final ApiUser user = new ApiUser(
+    private final User user = new User(
         UUID.randomUUID(), "Maria Silva", UUID.randomUUID().toString(), UUID.randomUUID().toString(),
         UUID.randomUUID().toString(), ERole.ADMIN, true, null, issuedAt);
 

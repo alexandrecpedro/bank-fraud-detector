@@ -6,7 +6,7 @@ import com.ai.ml.weka.fraud.application.port.out.IPasswordHasher;
 import com.ai.ml.weka.fraud.application.port.out.ISessionTokenRepository;
 import com.ai.ml.weka.fraud.application.port.out.IUserRepository;
 import com.ai.ml.weka.fraud.domain.exception.InvalidCredentialsException;
-import com.ai.ml.weka.fraud.domain.model.user.ApiUser;
+import com.ai.ml.weka.fraud.domain.model.user.User;
 import com.ai.ml.weka.fraud.domain.model.user.LoginAttempts;
 import com.ai.ml.weka.fraud.domain.model.user.Password;
 import org.slf4j.Logger;
@@ -42,8 +42,8 @@ public class PasswordChangeService implements IPasswordChange {
     @Override
     public void changePassword(UUID userId, String currentPassword, Password newPassword) {
         Instant now = this.clock.instant();
-        ApiUser user = this.userRepository.findById(userId)
-            .filter(ApiUser::active)
+        User user = this.userRepository.findById(userId)
+            .filter(User::active)
             .filter(candidate -> !this.loginAttemptsRepository.findByUserId(candidate.id()).isLocked(now))
             .orElseThrow(InvalidCredentialsException::new);
 

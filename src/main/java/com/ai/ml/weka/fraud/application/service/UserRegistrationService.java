@@ -6,7 +6,7 @@ import com.ai.ml.weka.fraud.application.port.out.IPiiHasher;
 import com.ai.ml.weka.fraud.application.port.out.IUserRepository;
 import com.ai.ml.weka.fraud.domain.exception.DuplicateUserException;
 import com.ai.ml.weka.fraud.domain.exception.RoleNotAllowedException;
-import com.ai.ml.weka.fraud.domain.model.user.ApiUser;
+import com.ai.ml.weka.fraud.domain.model.user.User;
 import com.ai.ml.weka.fraud.domain.model.user.NewUser;
 import com.ai.ml.weka.fraud.domain.model.user.RegisteredUser;
 import org.slf4j.Logger;
@@ -37,7 +37,7 @@ public class UserRegistrationService implements IUserRegistration {
 
     @Override
     public RegisteredUser register(UUID requesterId, NewUser newUser) {
-        ApiUser requester = this.userRepository.findById(requesterId)
+        User requester = this.userRepository.findById(requesterId)
             .filter(user -> user.canCreate(newUser.role()))
             .orElseThrow(RoleNotAllowedException::new);
 
@@ -49,7 +49,7 @@ public class UserRegistrationService implements IUserRegistration {
                 throw new DuplicateUserException();
             });
 
-        ApiUser user = this.userRepository.save(new ApiUser(
+        User user = this.userRepository.save(new User(
             UUID.randomUUID(),
             newUser.name(),
             emailHash,

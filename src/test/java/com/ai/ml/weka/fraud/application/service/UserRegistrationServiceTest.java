@@ -55,11 +55,11 @@ public class UserRegistrationServiceTest {
 
         RegisteredUser registered = this.userRegistrationService.register(REQUESTER_ID, newUser(ERole.ADMIN));
 
-        ArgumentCaptor<ApiUser> saved = ArgumentCaptor.forClass(ApiUser.class);
+        ArgumentCaptor<User> saved = ArgumentCaptor.forClass(User.class);
         verify(this.userRepository).save(saved.capture());
         assertThat(saved.getValue())
-            .extracting(ApiUser::emailHash, ApiUser::cpfHash, ApiUser::passwordHash,
-                ApiUser::role, ApiUser::active, ApiUser::createdBy, ApiUser::createdAt)
+            .extracting(User::emailHash, User::cpfHash, User::passwordHash,
+                User::role, User::active, User::createdBy, User::createdAt)
             .containsExactly("email-hash", "cpf-hash", "password-hash",
                 ERole.ADMIN, true, REQUESTER_ID, NOW);
         assertThat(registered).isEqualTo(RegisteredUser.from(saved.getValue()));
@@ -118,8 +118,8 @@ public class UserRegistrationServiceTest {
         return new NewUser("Bia", EMAIL, CPF, PASSWORD, role);
     }
 
-    private static ApiUser user(ERole role) {
-        return new ApiUser(REQUESTER_ID, "Ana", "other-email-hash", "other-cpf-hash", "hash",
+    private static User user(ERole role) {
+        return new User(REQUESTER_ID, "Ana", "other-email-hash", "other-cpf-hash", "hash",
             role, true, null, NOW);
     }
 }

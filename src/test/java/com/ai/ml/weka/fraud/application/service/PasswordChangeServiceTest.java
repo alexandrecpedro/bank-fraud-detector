@@ -5,7 +5,7 @@ import com.ai.ml.weka.fraud.application.port.out.IPasswordHasher;
 import com.ai.ml.weka.fraud.application.port.out.ISessionTokenRepository;
 import com.ai.ml.weka.fraud.application.port.out.IUserRepository;
 import com.ai.ml.weka.fraud.domain.exception.InvalidCredentialsException;
-import com.ai.ml.weka.fraud.domain.model.user.ApiUser;
+import com.ai.ml.weka.fraud.domain.model.user.User;
 import com.ai.ml.weka.fraud.domain.model.user.ERole;
 import com.ai.ml.weka.fraud.domain.model.user.LoginAttempts;
 import com.ai.ml.weka.fraud.domain.model.user.Password;
@@ -46,7 +46,7 @@ public class PasswordChangeServiceTest {
     @Mock
     private ISessionTokenRepository sessionTokenRepository;
     @Captor
-    private ArgumentCaptor<ApiUser> savedUser;
+    private ArgumentCaptor<User> savedUser;
     @Captor
     private ArgumentCaptor<UnaryOperator<LoginAttempts>> attemptsChange;
 
@@ -141,8 +141,8 @@ public class PasswordChangeServiceTest {
         return this.attemptsChange.getValue().apply(current);
     }
 
-    private static ApiUser user(boolean active) {
-        return new ApiUser(USER_ID, "Ana", "email-hash", "cpf-hash", "password-hash",
+    private static User user(boolean active) {
+        return new User(USER_ID, "Ana", "email-hash", "cpf-hash", "password-hash",
             ERole.CLIENT, active, null, NOW);
     }
 }

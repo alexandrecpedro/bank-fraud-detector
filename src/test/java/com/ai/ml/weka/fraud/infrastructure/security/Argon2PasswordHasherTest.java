@@ -7,7 +7,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 public class Argon2PasswordHasherTest {
-    /** Size of api_user.password_hash (V7). */
+    /** Size of user.password_hash (V7). */
     private static final int PASSWORD_HASH_COLUMN_LENGTH = 100;
 
     private final Argon2PasswordHasher hasher = new Argon2PasswordHasher();

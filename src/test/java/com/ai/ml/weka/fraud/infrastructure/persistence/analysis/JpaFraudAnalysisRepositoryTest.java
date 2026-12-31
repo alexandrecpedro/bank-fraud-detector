@@ -44,7 +44,7 @@ public class JpaFraudAnalysisRepositoryTest {
         new FraudAnalysisFilter(null, null, null, null, null, null);
 
     @Mock
-    private ISpringDataFraudAnalysisRepository springDataFraudAnalysisRepository;
+    private IFraudAnalysisEntityRepository fraudAnalysisEntityRepository;
 
     @InjectMocks
     private JpaFraudAnalysisRepository fraudAnalysisRepository;
@@ -68,7 +68,7 @@ public class JpaFraudAnalysisRepositoryTest {
     void savesAnalysisAsEntity(FraudAnalysis analysis) {
         this.fraudAnalysisRepository.save(analysis);
 
-        verify(this.springDataFraudAnalysisRepository).save(this.entityCaptor.capture());
+        verify(this.fraudAnalysisEntityRepository).save(this.entityCaptor.capture());
         assertThat(this.entityCaptor.getValue().toDomain()).isEqualTo(analysis);
     }
 
@@ -91,7 +91,7 @@ public class JpaFraudAnalysisRepositoryTest {
             """)
     void findsRequestedPageInRequestedOrder(
         EAnalysisSortField field, boolean ascending, String attribute, Sort.Direction direction) {
-        when(this.springDataFraudAnalysisRepository.findAll(
+        when(this.fraudAnalysisEntityRepository.findAll(
             ArgumentMatchers.<Specification<FraudAnalysisEntity>>any(), this.pageableCaptor.capture()))
             .thenReturn(new PageImpl<>(
                 List.of(FraudAnalysisEntity.fromDomain(ANALYSIS)), PageRequest.of(1, 50), 51));
@@ -105,7 +105,7 @@ public class JpaFraudAnalysisRepositoryTest {
 
     @Test
     void findsAnalysisById() {
-        when(this.springDataFraudAnalysisRepository.findById(1L))
+        when(this.fraudAnalysisEntityRepository.findById(1L))
             .thenReturn(Optional.of(FraudAnalysisEntity.fromDomain(ANALYSIS)));
 
         assertThat(this.fraudAnalysisRepository.findById(1L)).contains(ANALYSIS);
@@ -113,7 +113,7 @@ public class JpaFraudAnalysisRepositoryTest {
 
     @Test
     void returnsEmptyWhenAnalysisDoesNotExist() {
-        when(this.springDataFraudAnalysisRepository.findById(99L)).thenReturn(Optional.empty());
+        when(this.fraudAnalysisEntityRepository.findById(99L)).thenReturn(Optional.empty());
 
         assertThat(this.fraudAnalysisRepository.findById(99L)).isEmpty();
     }

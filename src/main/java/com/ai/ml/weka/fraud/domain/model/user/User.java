@@ -12,7 +12,7 @@ import java.util.UUID;
  * @param cpfHash   null for the initial administrator, who has no CPF
  * @param createdBy null for the initial administrator
  */
-public record ApiUser(
+public record User(
     UUID id,
     String name,
     String emailHash,
@@ -25,7 +25,7 @@ public record ApiUser(
 
     private static final int MAX_NAME_LENGTH = 120;
 
-    public ApiUser {
+    public User {
         Objects.requireNonNull(id, "id");
         Objects.requireNonNull(emailHash, "emailHash");
         Objects.requireNonNull(passwordHash, "passwordHash");
@@ -41,13 +41,13 @@ public record ApiUser(
         return active && role.canCreate(target);
     }
 
-    public ApiUser withPasswordHash(String newPasswordHash) {
-        return new ApiUser(
+    public User withPasswordHash(String newPasswordHash) {
+        return new User(
             id, name, emailHash, cpfHash, newPasswordHash, role, active, createdBy, createdAt);
     }
 
     @Override
     public String toString() {
-        return "ApiUser[id=%s, role=%s, active=%s]".formatted(id, role, active);
+        return "User[id=%s, role=%s, active=%s]".formatted(id, role, active);
     }
 }
