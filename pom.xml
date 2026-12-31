@@ -119,6 +119,12 @@
       <version>${bouncycastle.version}</version>
     </dependency>
 
+    <!-- Password reset code by SMTP -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-mail</artifactId>
+    </dependency>
+
     <!-- WEKA -->
     <dependency>
       <groupId>nz.ac.waikato.cms.weka</groupId>
