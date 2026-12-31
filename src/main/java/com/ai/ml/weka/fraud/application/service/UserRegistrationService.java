@@ -11,10 +11,12 @@ import com.ai.ml.weka.fraud.domain.model.user.NewUser;
 import com.ai.ml.weka.fraud.domain.model.user.RegisteredUser;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
 
 import java.time.Clock;
 import java.util.UUID;
 
+@Service
 public class UserRegistrationService implements IUserRegistration {
     private static final Logger LOGGER = LoggerFactory.getLogger(UserRegistrationService.class);
 

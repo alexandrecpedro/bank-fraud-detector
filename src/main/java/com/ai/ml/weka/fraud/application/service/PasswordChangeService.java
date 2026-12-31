@@ -11,11 +11,13 @@ import com.ai.ml.weka.fraud.domain.model.user.LoginAttempts;
 import com.ai.ml.weka.fraud.domain.model.user.Password;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
 
 import java.time.Clock;
 import java.time.Instant;
 import java.util.UUID;
 
+@Service
 public class PasswordChangeService implements IPasswordChange {
     private static final Logger LOGGER = LoggerFactory.getLogger(PasswordChangeService.class);
 
