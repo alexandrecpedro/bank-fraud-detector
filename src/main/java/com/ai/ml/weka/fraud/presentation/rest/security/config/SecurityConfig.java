@@ -1,7 +1,9 @@
 package com.ai.ml.weka.fraud.presentation.rest.security.config;
 
-import com.ai.ml.weka.fraud.presentation.rest.security.authentication.ApiKeyAuthenticationFilter;
+import com.ai.ml.weka.fraud.application.port.in.IAccessTokenAuthentication;
 import com.ai.ml.weka.fraud.domain.model.user.ERole;
+import com.ai.ml.weka.fraud.presentation.rest.security.authentication.ApiKeyAuthenticationFilter;
+import com.ai.ml.weka.fraud.presentation.rest.security.authentication.BearerTokenAuthenticationFilter;
 import com.ai.ml.weka.fraud.presentation.rest.security.authentication.IApiKeyAuthenticator;
 import jakarta.servlet.DispatcherType;
 import org.jspecify.annotations.Nullable;
@@ -41,30 +43,43 @@ public class SecurityConfig {
     );
 
     @Bean
-    public SecurityFilterChain apiSecurityFilterChain(HttpSecurity httpSecurity,
-                                                      IApiKeyAuthenticator authenticator,
-                                                      AuthenticationEntryPoint authenticationEntryPoint,
-                                                      AccessDeniedHandler accessDeniedHandler) {
+    public SecurityFilterChain apiSecurityFilterChain(
+        HttpSecurity httpSecurity,
+        IApiKeyAuthenticator apiKeyAuthenticator,
+        IAccessTokenAuthentication accessTokenAuthentication,
+        AuthenticationEntryPoint authenticationEntryPoint,
+        AccessDeniedHandler accessDeniedHandler
+    ) {
         return httpSecurity
-            // CSRF needs a credential the browser sends by itself; the API key header is never sent that way.
+            // CSRF needs a credential the browser sends by itself; the API key and Bearer headers are never sent that way.
             .csrf(AbstractHttpConfigurer::disable)
             .formLogin(AbstractHttpConfigurer::disable)
             .httpBasic(AbstractHttpConfigurer::disable)
             .logout(AbstractHttpConfigurer::disable)
-            .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-            .addFilterBefore(new ApiKeyAuthenticationFilter(authenticator), AnonymousAuthenticationFilter.class)
+            .sessionManagement(
+                session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
+            )
+            .addFilterBefore(
+                new ApiKeyAuthenticationFilter(apiKeyAuthenticator), AnonymousAuthenticationFilter.class
+            )
+            .addFilterBefore(
+                new BearerTokenAuthenticationFilter(accessTokenAuthentication),
+                AnonymousAuthenticationFilter.class
+            )
             .exceptionHandling(handling -> handling
                 .authenticationEntryPoint(authenticationEntryPoint)
                 .accessDeniedHandler(accessDeniedHandler))
-            .authorizeHttpRequests(requests -> {
-                // The error dispatch must keep the original status (404, 500) instead of becoming 401 or 403.
-                requests.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll();
-                requests.requestMatchers(PUBLIC_PATHS).permitAll();
-                ACCESS_RULES.forEach(rule -> requests
-                    .requestMatchers(rule.method(), rule.paths())
-                    .hasAnyAuthority(rule.authorities()));
-                requests.anyRequest().denyAll();
-            })
+            .authorizeHttpRequests(
+                requests -> {
+                    // The error dispatch must keep the original status (404, 500) instead of becoming 401 or 403.
+                    requests.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll();
+                    requests.requestMatchers(PUBLIC_PATHS).permitAll();
+                    ACCESS_RULES.forEach(rule -> requests
+                        .requestMatchers(rule.method(), rule.paths())
+                        .hasAnyAuthority(rule.authorities()));
+                    requests.anyRequest().denyAll();
+                }
+            )
             .build();
     }
 

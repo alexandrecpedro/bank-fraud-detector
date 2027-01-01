@@ -1,5 +1,6 @@
 package com.ai.ml.weka.fraud.presentation.rest.security.handler;
 
+import com.ai.ml.weka.fraud.domain.exception.EErrorMessage;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.jspecify.annotations.NonNull;
@@ -13,11 +14,11 @@ import org.springframework.stereotype.Component;
 
 import java.io.IOException;
 
-/** Answers 401 when the API key is missing or invalid. */
+/** Answers 401 when the credentials are missing or invalid. */
 @Component
 public class ProblemDetailAuthenticationEntryPoint implements AuthenticationEntryPoint {
     private static final Logger log = LoggerFactory.getLogger(ProblemDetailAuthenticationEntryPoint.class);
-    private static final String CHALLENGE = "ApiKey";
+    private static final String CHALLENGE = "Bearer";
 
     private final ProblemDetailWriter problemDetailWriter;
 
@@ -32,6 +33,6 @@ public class ProblemDetailAuthenticationEntryPoint implements AuthenticationEntr
         // A 401 response must carry a challenge (RFC 9110)
         response.setHeader(HttpHeaders.WWW_AUTHENTICATE, CHALLENGE);
         this.problemDetailWriter.write(request, response,
-            HttpStatus.UNAUTHORIZED, "A valid API key is required!");
+            HttpStatus.UNAUTHORIZED, EErrorMessage.AUTHENTICATION_REQUIRED.message());
     }
 }

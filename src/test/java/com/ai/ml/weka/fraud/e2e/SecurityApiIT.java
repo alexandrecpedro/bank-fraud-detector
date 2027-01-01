@@ -23,14 +23,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = "spring.profiles.active=")
 @AutoConfigureRestTestClient
 @Import({TestcontainersConfiguration.class, TestApiKeyConfiguration.class})
-class SecurityApiIT {
+public class SecurityApiIT {
     private static final String PREDICTIONS = "/api/v1/fraud/predictions";
     private static final String ANALYSES = "/api/v1/fraud/analyses";
     private static final String TRAINING = "/api/v1/fraud/model/training";
     private static final String REPORT = "/api/v1/fraud/report";
     private static final String METRICS = "/actuator/metrics";
     private static final String UNLISTED = "/api/v1/fraud/unlisted";
-    private static final String CHALLENGE = "ApiKey";
+    private static final String CHALLENGE = "Bearer";
 
     @Autowired
     private RestTestClient restTestClient;
