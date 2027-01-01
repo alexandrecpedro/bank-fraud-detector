@@ -10,6 +10,7 @@ public enum EErrorMessage {
     INVALID_NAME("Invalid name!"),
     INVALID_PASSWORD("Invalid password!"),
     INVALID_USERNAME("Invalid username!"),
+    OPERATION_NOT_ALLOWED("Operation not allowed!"),
     SHORT_PASSWORD("Password must have at least %d characters!"),
     USER_NOT_REGISTERED("User could not be registered!");
 
