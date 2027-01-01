@@ -82,7 +82,8 @@ public class JpaLoginAttemptsRepositoryIT {
     }
 
     private UUID saveUser() {
-        User user = new User(UUID.randomUUID(), "Test User", randomHash(), randomHash(), randomHash(),
+        String username = "user" + UUID.randomUUID().toString().substring(0, 8);
+        User user = new User(UUID.randomUUID(), "Test User", username, randomHash(), randomHash(), randomHash(),
             ERole.CLIENT, true, null, NOW);
         return this.userRepository.save(user).id();
     }

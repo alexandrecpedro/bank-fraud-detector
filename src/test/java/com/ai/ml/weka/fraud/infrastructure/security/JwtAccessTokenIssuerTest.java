@@ -33,7 +33,7 @@ public class JwtAccessTokenIssuerTest {
     private final Instant expiresAt = issuedAt.plus(Duration.ofMinutes(15));
 
     private final User user = new User(
-        UUID.randomUUID(), "Maria Silva", UUID.randomUUID().toString(), UUID.randomUUID().toString(),
+        UUID.randomUUID(), "Maria Silva", "maria", UUID.randomUUID().toString(), UUID.randomUUID().toString(),
         UUID.randomUUID().toString(), ERole.CLIENT, true, null, issuedAt);
 
     @Test

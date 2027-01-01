@@ -196,7 +196,7 @@ public class PasswordResetServiceTest {
     }
 
     private static User user(boolean active) {
-        return new User(USER_ID, "Ana", "email-hash", "cpf-hash", "password-hash",
+        return new User(USER_ID, "Ana", "ana", "email-hash", "mobile-hash", "password-hash",
             ERole.CLIENT, active, null, NOW);
     }
 }
