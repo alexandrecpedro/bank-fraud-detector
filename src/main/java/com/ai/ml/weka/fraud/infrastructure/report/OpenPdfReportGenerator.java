@@ -1,6 +1,7 @@
 package com.ai.ml.weka.fraud.infrastructure.report;
 
 import com.ai.ml.weka.fraud.application.port.out.IReportGenerator;
+import com.ai.ml.weka.fraud.domain.exception.EErrorMessage;
 import com.ai.ml.weka.fraud.domain.exception.FraudDetectionException;
 import com.ai.ml.weka.fraud.domain.model.analysis.FraudAnalysis;
 import com.ai.ml.weka.fraud.domain.model.report.FraudReport;
@@ -27,7 +28,6 @@ import java.util.stream.IntStream;
 public class OpenPdfReportGenerator implements IReportGenerator {
     private static final String TITLE = "Fraud Detection Report";
     private static final String GENERATED_AT = "Generated at: ";
-    private static final String GENERATION_FAILED = "The report could not be generated!";
     private static final String NOT_AVAILABLE = "n/a";
     private static final Map<Boolean, String> YES_NO = Map.of(true, "Yes", false, "No");
 
@@ -91,7 +91,7 @@ public class OpenPdfReportGenerator implements IReportGenerator {
             });
             document.close();
         } catch (DocumentException ex) {
-            throw new FraudDetectionException(GENERATION_FAILED, ex);
+            throw new FraudDetectionException(EErrorMessage.REPORT_GENERATION_FAILED.message(), ex);
         }
         return output.toByteArray();
     }

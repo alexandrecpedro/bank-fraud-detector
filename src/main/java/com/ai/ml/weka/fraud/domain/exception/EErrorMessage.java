@@ -21,6 +21,8 @@ public enum EErrorMessage {
     MODEL_TRAINING_FAILED("The model could not be trained!"),
     NO_MODEL_EVALUATION("No model evaluation has been saved yet!"),
     OPERATION_NOT_ALLOWED("Operation not allowed!"),
+    PAGE_OUT_OF_RANGE("%s must be between 1 and %d!"),
+    REPORT_GENERATION_FAILED("The report could not be generated!"),
     SERVICE_NOT_READY("The service is not ready! Try again later!"),
     SERVICE_UNAVAILABLE("The service is temporarily unavailable! Try again later!"),
     SHORT_PASSWORD("Password must have at least %d characters!"),
