@@ -68,27 +68,17 @@ public class JpaSessionTokenRepositoryIT {
     }
 
     @Test
-    void replacesTokenOnlyOnce() {
-        SessionToken token = token(UUID.randomUUID(), this.userId);
-        this.sessionTokenRepository.save(token);
-
-        assertThat(this.sessionTokenRepository.markReplaced(token.id(), LATER)).isTrue();
-        assertThat(this.sessionTokenRepository.markReplaced(token.id(), LATER)).isFalse();
-        assertThat(this.sessionTokenRepository.findByRefreshTokenHash(token.refreshTokenHash()))
-            .get()
-            .extracting(SessionToken::replacedAt)
-            .isEqualTo(LATER);
-    }
-
-    @Test
-    void doesNotReplaceTokenOfRevokedSession() {
+    void revokesTokenWhenSessionEnds() {
         SessionToken token = token(UUID.randomUUID(), this.userId);
         this.sessionTokenRepository.save(token);
 
         this.sessionTokenRepository.revokeSession(token.sessionId(), LATER);
 
-        assertThat(this.sessionTokenRepository.markReplaced(token.id(), LATER)).isFalse();
         assertThat(this.sessionTokenRepository.isSessionActive(token.sessionId())).isFalse();
+        assertThat(this.sessionTokenRepository.findByRefreshTokenHash(token.refreshTokenHash()))
+            .get()
+            .extracting(SessionToken::revokedAt)
+            .isEqualTo(LATER);
     }
 
     @Test
@@ -128,7 +118,7 @@ public class JpaSessionTokenRepositoryIT {
         SessionToken saved = token(UUID.randomUUID(), this.userId);
         this.sessionTokenRepository.save(saved);
         SessionToken repeatedHash = new SessionToken(UUID.randomUUID(), UUID.randomUUID(), this.userId,
-            saved.refreshTokenHash(), ISSUED_AT, null, null);
+            saved.refreshTokenHash(), ISSUED_AT, null);
 
         assertThatThrownBy(() -> this.sessionTokenRepository.save(repeatedHash))
             .isInstanceOf(DataIntegrityViolationException.class);
@@ -136,13 +126,14 @@ public class JpaSessionTokenRepositoryIT {
     }
 
     private UUID saveUser() {
-        User user = new User(UUID.randomUUID(), "Test User", randomHash(), randomHash(), randomHash(),
+        String username = "user" + UUID.randomUUID().toString().substring(0, 8);
+        User user = new User(UUID.randomUUID(), "Test User", username, randomHash(), randomHash(), randomHash(),
             ERole.CLIENT, true, null, ISSUED_AT);
         return this.userRepository.save(user).id();
     }
 
     private static SessionToken token(UUID sessionId, UUID userId) {
-        return new SessionToken(UUID.randomUUID(), sessionId, userId, randomHash(), ISSUED_AT, null, null);
+        return new SessionToken(UUID.randomUUID(), sessionId, userId, randomHash(), ISSUED_AT, null);
     }
 
     private static String randomHash() {

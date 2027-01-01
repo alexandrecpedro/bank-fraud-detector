@@ -17,10 +17,8 @@ import java.util.UUID;
 @Service
 public class AuthenticationService implements IAuthentication {
     private static final Logger LOGGER = LoggerFactory.getLogger(AuthenticationService.class);
-    private static final String EMAIL_MARKER = "@";
 
     private final IUserRepository userRepository;
-    private final IPiiHasher piiHasher;
     private final IPasswordHasher passwordHasher;
     private final ILoginAttemptsRepository loginAttemptsRepository;
     private final ISessionTokenRepository sessionTokenRepository;
@@ -32,7 +30,6 @@ public class AuthenticationService implements IAuthentication {
     private final String unknownUserHash;
 
     public AuthenticationService(IUserRepository userRepository,
-                                 IPiiHasher piiHasher,
                                  IPasswordHasher passwordHasher,
                                  ILoginAttemptsRepository loginAttemptsRepository,
                                  ISessionTokenRepository sessionTokenRepository,
@@ -40,7 +37,6 @@ public class AuthenticationService implements IAuthentication {
                                  ISecretGenerator refreshTokenGenerator,
                                  Clock clock) {
         this.userRepository = userRepository;
-        this.piiHasher = piiHasher;
         this.passwordHasher = passwordHasher;
         this.loginAttemptsRepository = loginAttemptsRepository;
         this.sessionTokenRepository = sessionTokenRepository;
@@ -71,31 +67,22 @@ public class AuthenticationService implements IAuthentication {
 
         this.loginAttemptsRepository.update(user.id(), attempts -> LoginAttempts.none());
         LOGGER.info("User {} logged in", user.id());
-        return issueTokens(user, UUID.randomUUID(), now);
+        return openSession(user, now);
     }
 
     @Override
     public IssuedTokens refresh(String refreshToken) {
         Instant now = this.clock.instant();
-        SessionToken current = this.sessionTokenRepository
+        SessionToken session = this.sessionTokenRepository
             .findByRefreshTokenHash(this.refreshTokenGenerator.hash(refreshToken))
+            .filter(token -> token.canBeRefreshed(now))
             .orElseThrow(InvalidCredentialsException::new);
 
-        if (current.wasReplaced()) {
-            throw endReusedSession(current, now);
-        }
-        if (!current.canBeRefreshed(now)) {
-            throw new InvalidCredentialsException();
-        }
-
-        User user = this.userRepository.findById(current.userId())
+        User user = this.userRepository.findById(session.userId())
             .filter(User::active)
             .orElseThrow(InvalidCredentialsException::new);
 
-        if (!this.sessionTokenRepository.markReplaced(current.id(), now)) {
-            throw endReusedSession(current, now);
-        }
-        return issueTokens(user, current.sessionId(), now);
+        return issueTokens(user, session, refreshToken, now);
     }
 
     @Override
@@ -106,35 +93,28 @@ public class AuthenticationService implements IAuthentication {
 
     private Optional<User> findByLogin(String login) {
         try {
-            return login.contains(EMAIL_MARKER)
-                ? this.userRepository.findByEmailHash(this.piiHasher.hash(new Email(login)))
-                : this.userRepository.findByCpfHash(this.piiHasher.hash(new Cpf(login)));
+            return this.userRepository.findByUsername(new Username(login).value());
         } catch (InvalidRequestException malformedLogin) {
             return Optional.empty();
         }
     }
 
-    private InvalidCredentialsException endReusedSession(SessionToken token, Instant now) {
-        this.sessionTokenRepository.revokeSession(token.sessionId(), now);
-        LOGGER.warn("Refresh token reused, session {} of user {} ended", token.sessionId(), token.userId());
-        return new InvalidCredentialsException();
-    }
-
-    private IssuedTokens issueTokens(User user, UUID sessionId, Instant now) {
+    private IssuedTokens openSession(User user, Instant now) {
         String refreshToken = this.refreshTokenGenerator.generate();
         SessionToken session = new SessionToken(
             UUID.randomUUID(),
-            sessionId,
+            UUID.randomUUID(),
             user.id(),
             this.refreshTokenGenerator.hash(refreshToken),
             now,
-            null,
             null);
         this.sessionTokenRepository.save(session);
+        return issueTokens(user, session, refreshToken, now);
+    }
 
-        String accessToken = this.accessTokenIssuer.issue(
-            user, sessionId, session.issuedAt(), session.accessExpiresAt());
-        return new IssuedTokens(
-            accessToken, session.accessExpiresAt(), refreshToken, session.refreshExpiresAt());
+    private IssuedTokens issueTokens(User user, SessionToken session, String refreshToken, Instant now) {
+        Instant accessExpiresAt = session.accessExpiresAt(now);
+        String accessToken = this.accessTokenIssuer.issue(user, session.sessionId(), now, accessExpiresAt);
+        return new IssuedTokens(accessToken, accessExpiresAt, refreshToken, session.refreshExpiresAt());
     }
 }

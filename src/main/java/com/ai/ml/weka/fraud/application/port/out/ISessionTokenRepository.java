@@ -13,13 +13,6 @@ public interface ISessionTokenRepository {
 
     Optional<SessionToken> findByRefreshTokenHash(String refreshTokenHash);
 
-    /**
-     * Marks a token as used, as a single atomic operation.
-     *
-     * @return false if it had already been replaced or revoked
-     */
-    boolean markReplaced(UUID tokenId, Instant now);
-
     boolean isSessionActive(UUID sessionId);
 
     void revokeSession(UUID sessionId, Instant now);

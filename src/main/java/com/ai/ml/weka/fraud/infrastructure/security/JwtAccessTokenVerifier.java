@@ -8,19 +8,22 @@ import org.springframework.security.oauth2.jwt.*;
 import org.springframework.stereotype.Component;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.util.Optional;
 import java.util.UUID;
 
-/** Accepts only JWTs signed with HMAC-SHA256 by this application and still within their lifetime. */
+/** Accepts only JWTs signed with HMAC-SHA256 by this application that carry an expiry not yet past. */
 @Component
 public class JwtAccessTokenVerifier implements IAccessTokenVerifier {
 
     private final ISecretKeyStore keys;
-    private final JwtTimestampValidator timestamps = new JwtTimestampValidator();
+    // No clock skew: this application both issues and verifies the tokens.
+    private final JwtTimestampValidator timestamps = new JwtTimestampValidator(Duration.ZERO);
 
     public JwtAccessTokenVerifier(ISecretKeyStore keys, Clock clock) {
         this.keys = keys;
         timestamps.setClock(clock);
+        timestamps.setAllowEmptyExpiryClaim(false);
     }
 
     @Override

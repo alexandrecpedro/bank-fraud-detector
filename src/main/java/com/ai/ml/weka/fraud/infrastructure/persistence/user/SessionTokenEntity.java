@@ -22,9 +22,6 @@ public class SessionTokenEntity {
     @Column(name = "issued_at", nullable = false, updatable = false)
     private Instant issuedAt;
 
-    @Column(name = "replaced_at")
-    private Instant replacedAt;
-
     protected SessionTokenEntity() {
     }
 
@@ -34,12 +31,11 @@ public class SessionTokenEntity {
         entity.session = session;
         entity.refreshTokenHash = token.refreshTokenHash();
         entity.issuedAt = token.issuedAt();
-        entity.replacedAt = token.replacedAt();
         return entity;
     }
 
     SessionToken toDomain() {
         return new SessionToken(
-            id, session.id(), session.userId(), refreshTokenHash, issuedAt, replacedAt, session.revokedAt());
+            id, session.id(), session.userId(), refreshTokenHash, issuedAt, session.revokedAt());
     }
 }

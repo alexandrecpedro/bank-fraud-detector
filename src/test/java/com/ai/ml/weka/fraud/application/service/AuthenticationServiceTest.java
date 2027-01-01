@@ -29,17 +29,16 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 public class AuthenticationServiceTest {
     private static final Instant NOW = Instant.parse("2026-01-01T10:00:00Z");
+    private static final Duration ACCESS_LIFETIME = Duration.ofMinutes(15);
+    private static final Duration REFRESH_LIFETIME = Duration.ofHours(4);
     private static final UUID USER_ID = UUID.randomUUID();
     private static final UUID TOKEN_ID = UUID.randomUUID();
     private static final UUID SESSION_ID = UUID.randomUUID();
-    private static final String EMAIL = "ana@example.com";
-    private static final String CPF = "52998224725";
+    private static final String USERNAME = "ana";
     private static final String PASSWORD = "a-long-password";
 
     @Mock
     private IUserRepository userRepository;
-    @Mock
-    private IPiiHasher piiHasher;
     @Mock
     private IPasswordHasher passwordHasher;
     @Mock
@@ -60,22 +59,24 @@ public class AuthenticationServiceTest {
     @BeforeEach
     void setUp() {
         when(this.passwordHasher.hash(anyString())).thenReturn("unknown-user-hash");
-        this.authenticationService = new AuthenticationService(this.userRepository, this.piiHasher, this.passwordHasher,
+        this.authenticationService = new AuthenticationService(this.userRepository, this.passwordHasher,
             this.loginAttemptsRepository, this.sessionTokenRepository, this.accessTokenIssuer,
             this.secretGenerator, Clock.fixed(NOW, ZoneOffset.UTC));
     }
 
     @Test
     void loginIssuesTokensStoringOnlyTheRefreshTokenHash() {
-        emailBelongsTo(user(true));
+        usernameBelongsTo(user(true));
         passwordIs(true);
         attemptsAre(LoginAttempts.none());
         issuesSecrets();
 
-        IssuedTokens tokens = this.authenticationService.login(new Credentials(EMAIL, PASSWORD));
+        IssuedTokens tokens = this.authenticationService.login(new Credentials(USERNAME, PASSWORD));
 
         assertThat(tokens.accessToken()).isEqualTo("access-token");
+        assertThat(tokens.accessExpiresAt()).isEqualTo(NOW.plus(ACCESS_LIFETIME));
         assertThat(tokens.refreshToken()).isEqualTo("new-refresh");
+        assertThat(tokens.refreshExpiresAt()).isEqualTo(NOW.plus(REFRESH_LIFETIME));
         verify(this.sessionTokenRepository).save(this.savedToken.capture());
         assertThat(this.savedToken.getValue())
             .extracting(SessionToken::userId, SessionToken::refreshTokenHash, SessionToken::issuedAt)
@@ -84,23 +85,24 @@ public class AuthenticationServiceTest {
     }
 
     @Test
-    void loginAcceptsTheCpf() {
-        when(this.piiHasher.hash(new Cpf(CPF))).thenReturn("cpf-hash");
-        when(this.userRepository.findByCpfHash("cpf-hash")).thenReturn(Optional.of(user(true)));
+    void loginIgnoresTheCaseOfTheUsername() {
+        usernameBelongsTo(user(true));
         passwordIs(true);
         attemptsAre(LoginAttempts.none());
         issuesSecrets();
 
-        assertThat(this.authenticationService.login(new Credentials(CPF, PASSWORD)).accessToken()).isEqualTo("access-token");
+        IssuedTokens tokens = this.authenticationService.login(new Credentials("ANA", PASSWORD));
+
+        assertThat(tokens.accessToken()).isEqualTo("access-token");
     }
 
     @Test
     void wrongPasswordCountsAFailure() {
-        emailBelongsTo(user(true));
+        usernameBelongsTo(user(true));
         passwordIs(false);
         attemptsAre(LoginAttempts.none());
 
-        rejectsLogin(EMAIL);
+        rejectsLogin(USERNAME);
 
         assertThat(changedAttempts(LoginAttempts.none()).failures()).isEqualTo(1);
         verifyNoInteractions(this.sessionTokenRepository, this.accessTokenIssuer);
@@ -108,53 +110,66 @@ public class AuthenticationServiceTest {
 
     @Test
     void unknownUserStillHasAPasswordVerified() {
-        when(this.piiHasher.hash(new Email(EMAIL))).thenReturn("email-hash");
-
-        rejectsLogin(EMAIL);
+        rejectsLogin(USERNAME);
 
         verify(this.passwordHasher).matches(PASSWORD, "unknown-user-hash");
     }
 
     @Test
     void malformedLoginIsRejectedAsUnknown() {
-        rejectsLogin("not-a-cpf");
+        rejectsLogin("not a username");
 
         verify(this.passwordHasher).matches(PASSWORD, "unknown-user-hash");
+        verifyNoInteractions(this.userRepository);
     }
 
     @Test
     void lockedUserCannotLogInEvenWithTheRightPassword() {
-        emailBelongsTo(user(true));
+        usernameBelongsTo(user(true));
         passwordIs(true);
         attemptsAre(new LoginAttempts(5, NOW.plusSeconds(60)));
 
-        rejectsLogin(EMAIL);
+        rejectsLogin(USERNAME);
 
         verifyNoInteractions(this.sessionTokenRepository, this.accessTokenIssuer);
     }
 
     @Test
     void inactiveUserCannotLogIn() {
-        emailBelongsTo(user(false));
+        usernameBelongsTo(user(false));
         passwordIs(true);
 
-        rejectsLogin(EMAIL);
+        rejectsLogin(USERNAME);
 
         verifyNoInteractions(this.sessionTokenRepository, this.accessTokenIssuer);
     }
 
     @Test
-    void refreshReplacesTheTokenWithinTheSameSession() {
-        refreshTokenIs(token(NOW.minusSeconds(60), null));
+    void refreshRenewsOnlyTheAccessToken() {
+        Instant loggedInAt = NOW.minus(Duration.ofHours(1));
+        refreshTokenIs(token(loggedInAt, null));
         when(this.userRepository.findById(USER_ID)).thenReturn(Optional.of(user(true)));
-        when(this.sessionTokenRepository.markReplaced(TOKEN_ID, NOW)).thenReturn(true);
-        issuesSecrets();
+        issuesAccessToken();
 
         IssuedTokens tokens = this.authenticationService.refresh("old-refresh");
 
-        assertThat(tokens.refreshToken()).isEqualTo("new-refresh");
-        verify(this.sessionTokenRepository).save(this.savedToken.capture());
-        assertThat(this.savedToken.getValue().sessionId()).isEqualTo(SESSION_ID);
+        assertThat(tokens.accessToken()).isEqualTo("access-token");
+        assertThat(tokens.accessExpiresAt()).isEqualTo(NOW.plus(ACCESS_LIFETIME));
+        assertThat(tokens.refreshToken()).isEqualTo("old-refresh");
+        assertThat(tokens.refreshExpiresAt()).isEqualTo(loggedInAt.plus(REFRESH_LIFETIME));
+        verify(this.sessionTokenRepository, never()).save(any());
+    }
+
+    @Test
+    void renewedAccessTokenDoesNotOutliveTheRefreshToken() {
+        Duration remaining = Duration.ofMinutes(5);
+        refreshTokenIs(token(NOW.minus(REFRESH_LIFETIME).plus(remaining), null));
+        when(this.userRepository.findById(USER_ID)).thenReturn(Optional.of(user(true)));
+        issuesAccessToken();
+
+        IssuedTokens tokens = this.authenticationService.refresh("old-refresh");
+
+        assertThat(tokens.accessExpiresAt()).isEqualTo(NOW.plus(remaining));
     }
 
     @Test
@@ -163,39 +178,25 @@ public class AuthenticationServiceTest {
 
         rejectsRefresh();
 
-        verify(this.sessionTokenRepository, never()).save(any());
-    }
-
-    @Test
-    void reusedRefreshTokenEndsTheSession() {
-        refreshTokenIs(token(NOW.minusSeconds(60), NOW.minusSeconds(30)));
-
-        rejectsRefresh();
-
-        verify(this.sessionTokenRepository).revokeSession(SESSION_ID, NOW);
-        verify(this.sessionTokenRepository, never()).save(any());
-    }
-
-    @Test
-    void concurrentUseOfARefreshTokenEndsTheSession() {
-        refreshTokenIs(token(NOW.minusSeconds(60), null));
-        when(this.userRepository.findById(USER_ID)).thenReturn(Optional.of(user(true)));
-        when(this.sessionTokenRepository.markReplaced(TOKEN_ID, NOW)).thenReturn(false);
-
-        rejectsRefresh();
-
-        verify(this.sessionTokenRepository).revokeSession(SESSION_ID, NOW);
-        verify(this.sessionTokenRepository, never()).save(any());
+        verifyNoInteractions(this.accessTokenIssuer);
     }
 
     @Test
     void expiredRefreshTokenIsRejected() {
-        refreshTokenIs(token(NOW.minus(Duration.ofDays(8)), null));
+        refreshTokenIs(token(NOW.minus(REFRESH_LIFETIME), null));
 
         rejectsRefresh();
 
-        verify(this.sessionTokenRepository, never()).revokeSession(any(), any());
-        verify(this.sessionTokenRepository, never()).save(any());
+        verifyNoInteractions(this.accessTokenIssuer);
+    }
+
+    @Test
+    void loggedOutSessionCannotBeRefreshed() {
+        refreshTokenIs(token(NOW.minusSeconds(60), NOW.minusSeconds(30)));
+
+        rejectsRefresh();
+
+        verifyNoInteractions(this.accessTokenIssuer);
     }
 
     @Test
@@ -205,7 +206,7 @@ public class AuthenticationServiceTest {
 
         rejectsRefresh();
 
-        verify(this.sessionTokenRepository, never()).save(any());
+        verifyNoInteractions(this.accessTokenIssuer);
     }
 
     @Test
@@ -215,9 +216,8 @@ public class AuthenticationServiceTest {
         verify(this.sessionTokenRepository).revokeSession(SESSION_ID, NOW);
     }
 
-    private void emailBelongsTo(User user) {
-        when(this.piiHasher.hash(new Email(EMAIL))).thenReturn("email-hash");
-        when(this.userRepository.findByEmailHash("email-hash")).thenReturn(Optional.of(user));
+    private void usernameBelongsTo(User user) {
+        when(this.userRepository.findByUsername(USERNAME)).thenReturn(Optional.of(user));
     }
 
     private void passwordIs(boolean correct) {
@@ -237,6 +237,10 @@ public class AuthenticationServiceTest {
     private void issuesSecrets() {
         when(this.secretGenerator.generate()).thenReturn("new-refresh");
         when(this.secretGenerator.hash("new-refresh")).thenReturn("new-refresh-hash");
+        issuesAccessToken();
+    }
+
+    private void issuesAccessToken() {
         when(this.accessTokenIssuer.issue(any(), any(), eq(NOW), any())).thenReturn("access-token");
     }
 
@@ -256,12 +260,11 @@ public class AuthenticationServiceTest {
     }
 
     private static User user(boolean active) {
-        return new User(USER_ID, "Ana", "email-hash", "cpf-hash", "password-hash",
+        return new User(USER_ID, "Ana", USERNAME, "email-hash", "mobile-hash", "password-hash",
             ERole.CLIENT, active, null, NOW);
     }
 
-    private static SessionToken token(Instant issuedAt, Instant replacedAt) {
-        return new SessionToken(TOKEN_ID, SESSION_ID, USER_ID, "old-refresh-hash",
-            issuedAt, replacedAt, null);
+    private static SessionToken token(Instant issuedAt, Instant revokedAt) {
+        return new SessionToken(TOKEN_ID, SESSION_ID, USER_ID, "old-refresh-hash", issuedAt, revokedAt);
     }
 }

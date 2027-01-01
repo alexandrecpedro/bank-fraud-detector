@@ -31,7 +31,7 @@ public class JwtAccessTokenVerifierTest {
 
     private final UUID sessionId = UUID.randomUUID();
     private final User user = new User(
-        UUID.randomUUID(), "Maria Silva", UUID.randomUUID().toString(), UUID.randomUUID().toString(),
+        UUID.randomUUID(), "Maria Silva", "maria", UUID.randomUUID().toString(), null,
         UUID.randomUUID().toString(), ERole.ADMIN, true, null, issuedAt);
 
     @Test
@@ -42,10 +42,9 @@ public class JwtAccessTokenVerifierTest {
 
     @Test
     void rejectsAnExpiredToken() {
-        // Past the 60 seconds of clock skew that the validator tolerates.
-        Instant later = expiresAt.plus(Duration.ofMinutes(2));
+        Instant justAfterExpiry = expiresAt.plusSeconds(1);
 
-        assertThat(verifierAt(later).verify(tokenSignedWith(signingKey))).isEmpty();
+        assertThat(verifierAt(justAfterExpiry).verify(tokenSignedWith(signingKey))).isEmpty();
     }
 
     @Test
@@ -65,7 +64,11 @@ public class JwtAccessTokenVerifierTest {
     }
 
     private static Stream<String> requiredClaims() {
-        return Stream.of(JwtClaimNames.SUB, ETokenClaim.SESSION_ID.claimName(), ETokenClaim.ROLE.claimName());
+        return Stream.of(
+            JwtClaimNames.SUB,
+            JwtClaimNames.EXP,
+            ETokenClaim.SESSION_ID.claimName(),
+            ETokenClaim.ROLE.claimName());
     }
 
     private JwtAccessTokenVerifier verifierAt(Instant now) {

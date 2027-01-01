@@ -35,11 +35,6 @@ public class JpaSessionTokenRepository implements ISessionTokenRepository {
     }
 
     @Override
-    public boolean markReplaced(UUID tokenId, Instant now) {
-        return this.sessionTokenEntityRepository.markReplaced(tokenId, now) == 1;
-    }
-
-    @Override
     public boolean isSessionActive(UUID sessionId) {
         return this.authSessionEntityRepository.existsByIdAndRevokedAtIsNull(sessionId);
     }
