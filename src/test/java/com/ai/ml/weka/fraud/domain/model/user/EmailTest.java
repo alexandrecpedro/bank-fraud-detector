@@ -1,5 +1,6 @@
 package com.ai.ml.weka.fraud.domain.model.user;
 
+import com.ai.ml.weka.fraud.domain.exception.EErrorMessage;
 import com.ai.ml.weka.fraud.domain.exception.InvalidRequestException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -28,7 +29,7 @@ public class EmailTest {
     void rejectsAnInvalidAddress(String input) {
         assertThatThrownBy(() -> new Email(input))
             .isInstanceOf(InvalidRequestException.class)
-            .hasMessage("Invalid email!");
+            .hasMessage(EErrorMessage.INVALID_EMAIL.message());
     }
 
     @Test
