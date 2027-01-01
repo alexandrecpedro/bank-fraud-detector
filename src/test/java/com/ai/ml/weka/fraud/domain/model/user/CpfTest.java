@@ -29,7 +29,7 @@ public class CpfTest {
     void rejectsAnInvalidNumber(String input) {
         assertThatThrownBy(() -> new Cpf(input))
             .isInstanceOf(InvalidRequestException.class)
-            .hasMessage("Invalid CPF");
+            .hasMessage("Invalid CPF!");
     }
 
     @Test

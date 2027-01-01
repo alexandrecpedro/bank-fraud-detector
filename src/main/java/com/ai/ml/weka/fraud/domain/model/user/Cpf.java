@@ -1,7 +1,6 @@
 package com.ai.ml.weka.fraud.domain.model.user;
 
-import com.ai.ml.weka.fraud.domain.exception.InvalidRequestException;
-
+import java.util.function.UnaryOperator;
 import java.util.regex.Pattern;
 import java.util.stream.IntStream;
 
@@ -9,18 +8,19 @@ import java.util.stream.IntStream;
  * Brazilian individual taxpayer number, kept as its 11 digits.
  */
 public record Cpf(String value) {
-
-    private static final Pattern PUNCTUATION = Pattern.compile("[.\\-]");
-    private static final Pattern ELEVEN_DIGITS = Pattern.compile("\\d{11}");
-    private static final Pattern SINGLE_REPEATED_DIGIT = Pattern.compile("(\\d)\\1{10}");
+    private static final int LENGTH = 11;
     private static final int FIRST_CHECK_DIGIT = 9;
     private static final int SECOND_CHECK_DIGIT = 10;
+    private static final Pattern PUNCTUATION = Pattern.compile("[.\\-]");
+    /** Eleven digits that are not all the same one. */
+    private static final Pattern FORMAT = Pattern.compile("(?!(\\d)\\1{10})\\d{11}");
+    private static final UnaryOperator<String> REMOVE_PUNCTUATION =
+        text -> PUNCTUATION.matcher(text).replaceAll("");
+    private static final TextRule RULE =
+        new TextRule(FORMAT, LENGTH, "Invalid CPF!", REMOVE_PUNCTUATION, Cpf::hasValidCheckDigits);
 
     public Cpf {
-        value = value == null ? "" : PUNCTUATION.matcher(value.strip()).replaceAll("");
-        if (!isValid(value)) {
-            throw new InvalidRequestException("Invalid CPF");
-        }
+        value = RULE.apply(value);
     }
 
     /**
@@ -35,10 +35,8 @@ public record Cpf(String value) {
         return masked();
     }
 
-    private static boolean isValid(String digits) {
-        return ELEVEN_DIGITS.matcher(digits).matches()
-            && !SINGLE_REPEATED_DIGIT.matcher(digits).matches()
-            && hasCheckDigit(digits, FIRST_CHECK_DIGIT)
+    private static boolean hasValidCheckDigits(String digits) {
+        return hasCheckDigit(digits, FIRST_CHECK_DIGIT)
             && hasCheckDigit(digits, SECOND_CHECK_DIGIT);
     }
 
