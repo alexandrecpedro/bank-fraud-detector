@@ -14,6 +14,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.time.Clock;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -41,19 +42,21 @@ public class UserRegistrationService implements IUserRegistration {
             .filter(user -> user.canCreate(newUser.role()))
             .orElseThrow(RoleNotAllowedException::new);
 
-        String emailHash = this.piiHasher.hash(newUser.email());
-        String cpfHash = this.piiHasher.hash(newUser.cpf());
-        this.userRepository.findByEmailHash(emailHash)
-            .or(() -> this.userRepository.findByCpfHash(cpfHash))
-            .ifPresent(existing -> {
-                throw new DuplicateUserException();
-            });
+        String username = newUser.username().value();
+        String emailHash = Optional.ofNullable(newUser.email())
+            .map(email -> this.piiHasher.hash(email))
+            .orElse(null);
+        String mobileHash = Optional.ofNullable(newUser.mobile())
+            .map(mobile -> this.piiHasher.hash(mobile))
+            .orElse(null);
+        rejectDuplicate(username, emailHash, mobileHash);
 
         User user = this.userRepository.save(new User(
             UUID.randomUUID(),
-            newUser.name(),
+            newUser.name().value(),
+            username,
             emailHash,
-            cpfHash,
+            mobileHash,
             this.passwordHasher.hash(newUser.password().value()),
             newUser.role(),
             true,
@@ -62,5 +65,14 @@ public class UserRegistrationService implements IUserRegistration {
 
         LOGGER.info("User {} registered with role {} by {}", user.id(), user.role(), requester.id());
         return RegisteredUser.from(user);
+    }
+
+    private void rejectDuplicate(String username, String emailHash, String mobileHash) {
+        this.userRepository.findByUsername(username)
+            .or(() -> Optional.ofNullable(emailHash).flatMap(this.userRepository::findByEmailHash))
+            .or(() -> Optional.ofNullable(mobileHash).flatMap(this.userRepository::findByMobileHash))
+            .ifPresent(existing -> {
+                throw new DuplicateUserException();
+            });
     }
 }

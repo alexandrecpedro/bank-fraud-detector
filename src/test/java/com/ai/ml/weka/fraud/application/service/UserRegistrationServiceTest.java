@@ -27,8 +27,10 @@ import static org.mockito.Mockito.*;
 public class UserRegistrationServiceTest {
     private static final Instant NOW = Instant.parse("2026-01-01T10:00:00Z");
     private static final UUID REQUESTER_ID = UUID.randomUUID();
+    private static final PersonName NAME = new PersonName("Bia");
+    private static final Username USERNAME = new Username("bia");
     private static final Email EMAIL = new Email("ana@example.com");
-    private static final Cpf CPF = new Cpf("52998224725");
+    private static final Mobile MOBILE = new Mobile("11987654321");
     private static final Password PASSWORD = new Password("a-long-password");
 
     @Mock
@@ -49,20 +51,46 @@ public class UserRegistrationServiceTest {
     @Test
     void storesOnlyHashesOfTheSensitiveData() {
         requesterIs(ERole.ADMIN);
-        hashesTheIdentification();
-        when(this.passwordHasher.hash(PASSWORD.value())).thenReturn("password-hash");
-        when(this.userRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        hashesTheContacts();
+        savesTheUser();
 
         RegisteredUser registered = this.userRegistrationService.register(REQUESTER_ID, newUser(ERole.ADMIN));
 
-        ArgumentCaptor<User> saved = ArgumentCaptor.forClass(User.class);
-        verify(this.userRepository).save(saved.capture());
-        assertThat(saved.getValue())
-            .extracting(User::emailHash, User::cpfHash, User::passwordHash,
+        User saved = savedUser();
+        assertThat(saved)
+            .extracting(User::name, User::username, User::emailHash, User::mobileHash, User::passwordHash,
                 User::role, User::active, User::createdBy, User::createdAt)
-            .containsExactly("email-hash", "cpf-hash", "password-hash",
+            .containsExactly(NAME.value(), USERNAME.value(), "email-hash", "mobile-hash", "password-hash",
                 ERole.ADMIN, true, REQUESTER_ID, NOW);
-        assertThat(registered).isEqualTo(RegisteredUser.from(saved.getValue()));
+        assertThat(registered).isEqualTo(RegisteredUser.from(saved));
+    }
+
+    @Test
+    void registersAUserWithOnlyAnEmail() {
+        requesterIs(ERole.ADMIN);
+        when(this.piiHasher.hash(EMAIL)).thenReturn("email-hash");
+        savesTheUser();
+
+        this.userRegistrationService.register(REQUESTER_ID, newUser(EMAIL, null, ERole.CLIENT));
+
+        assertThat(savedUser())
+            .extracting(User::emailHash, User::mobileHash)
+            .containsExactly("email-hash", null);
+        verify(this.userRepository, never()).findByMobileHash(any());
+    }
+
+    @Test
+    void registersAUserWithOnlyAMobile() {
+        requesterIs(ERole.ADMIN);
+        when(this.piiHasher.hash(MOBILE)).thenReturn("mobile-hash");
+        savesTheUser();
+
+        this.userRegistrationService.register(REQUESTER_ID, newUser(null, MOBILE, ERole.CLIENT));
+
+        assertThat(savedUser())
+            .extracting(User::emailHash, User::mobileHash)
+            .containsExactly(null, "mobile-hash");
+        verify(this.userRepository, never()).findByEmailHash(any());
     }
 
     @Test
@@ -84,22 +112,33 @@ public class UserRegistrationServiceTest {
     }
 
     @Test
-    void rejectsAnEmailAlreadyRegistered() {
+    void rejectsAUsernameAlreadyRegistered() {
         requesterIs(ERole.ADMIN);
-        hashesTheIdentification();
-        when(this.userRepository.findByEmailHash("email-hash")).thenReturn(Optional.of(user(ERole.CLIENT)));
+        hashesTheContacts();
+        when(this.userRepository.findByUsername(USERNAME.value())).thenReturn(Optional.of(user(ERole.CLIENT)));
 
-        assertThatThrownBy(() -> this.userRegistrationService.register(REQUESTER_ID, newUser(ERole.CLIENT)))
-            .isInstanceOf(DuplicateUserException.class);
-        verify(this.userRepository, never()).save(any());
+        assertRejectedAsDuplicate();
     }
 
     @Test
-    void rejectsACpfAlreadyRegistered() {
+    void rejectsAnEmailAlreadyRegistered() {
         requesterIs(ERole.ADMIN);
-        hashesTheIdentification();
-        when(this.userRepository.findByCpfHash("cpf-hash")).thenReturn(Optional.of(user(ERole.CLIENT)));
+        hashesTheContacts();
+        when(this.userRepository.findByEmailHash("email-hash")).thenReturn(Optional.of(user(ERole.CLIENT)));
 
+        assertRejectedAsDuplicate();
+    }
+
+    @Test
+    void rejectsAMobileAlreadyRegistered() {
+        requesterIs(ERole.ADMIN);
+        hashesTheContacts();
+        when(this.userRepository.findByMobileHash("mobile-hash")).thenReturn(Optional.of(user(ERole.CLIENT)));
+
+        assertRejectedAsDuplicate();
+    }
+
+    private void assertRejectedAsDuplicate() {
         assertThatThrownBy(() -> this.userRegistrationService.register(REQUESTER_ID, newUser(ERole.CLIENT)))
             .isInstanceOf(DuplicateUserException.class);
         verify(this.userRepository, never()).save(any());
@@ -109,17 +148,32 @@ public class UserRegistrationServiceTest {
         when(this.userRepository.findById(REQUESTER_ID)).thenReturn(Optional.of(user(role)));
     }
 
-    private void hashesTheIdentification() {
+    private void hashesTheContacts() {
         when(this.piiHasher.hash(EMAIL)).thenReturn("email-hash");
-        when(this.piiHasher.hash(CPF)).thenReturn("cpf-hash");
+        when(this.piiHasher.hash(MOBILE)).thenReturn("mobile-hash");
+    }
+
+    private void savesTheUser() {
+        when(this.passwordHasher.hash(PASSWORD.value())).thenReturn("password-hash");
+        when(this.userRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+    }
+
+    private User savedUser() {
+        ArgumentCaptor<User> saved = ArgumentCaptor.forClass(User.class);
+        verify(this.userRepository).save(saved.capture());
+        return saved.getValue();
     }
 
     private static NewUser newUser(ERole role) {
-        return new NewUser("Bia", EMAIL, CPF, PASSWORD, role);
+        return newUser(EMAIL, MOBILE, role);
+    }
+
+    private static NewUser newUser(Email email, Mobile mobile, ERole role) {
+        return new NewUser(NAME, USERNAME, email, mobile, PASSWORD, role);
     }
 
     private static User user(ERole role) {
-        return new User(REQUESTER_ID, "Ana", "other-email-hash", "other-cpf-hash", "hash",
+        return new User(REQUESTER_ID, "Ana", "ana", "other-email-hash", "other-mobile-hash", "hash",
             role, true, null, NOW);
     }
 }

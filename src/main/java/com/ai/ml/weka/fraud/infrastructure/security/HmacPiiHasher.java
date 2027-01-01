@@ -1,8 +1,8 @@
 package com.ai.ml.weka.fraud.infrastructure.security;
 
 import com.ai.ml.weka.fraud.application.port.out.IPiiHasher;
-import com.ai.ml.weka.fraud.domain.model.user.Cpf;
 import com.ai.ml.weka.fraud.domain.model.user.Email;
+import com.ai.ml.weka.fraud.domain.model.user.Mobile;
 import org.springframework.stereotype.Component;
 
 import javax.crypto.Mac;
@@ -26,8 +26,8 @@ public class HmacPiiHasher implements IPiiHasher {
     }
 
     @Override
-    public String hash(Cpf cpf) {
-        return hmac(cpf.value());
+    public String hash(Mobile mobile) {
+        return hmac(mobile.value());
     }
 
     private String hmac(String value) {

@@ -15,7 +15,7 @@ import java.util.UUID;
 @Repository
 public class JpaUserRepository implements IUserRepository {
     private static final Set<String> DUPLICATE_USER_CONSTRAINTS =
-        Set.of("uq_users_email_hash", "uq_users_cpf_hash");
+        Set.of("uq_users_username", "uq_users_email_hash", "uq_users_mobile_hash");
 
     private final IUserEntityRepository userEntityRepository;
 
@@ -40,14 +40,20 @@ public class JpaUserRepository implements IUserRepository {
     }
 
     @Override
+    public Optional<User> findByUsername(String username) {
+        return this.userEntityRepository.findByUsername(username)
+            .map(UserEntity::toDomain);
+    }
+
+    @Override
     public Optional<User> findByEmailHash(String emailHash) {
         return this.userEntityRepository.findByEmailHash(emailHash)
             .map(UserEntity::toDomain);
     }
 
     @Override
-    public Optional<User> findByCpfHash(String cpfHash) {
-        return this.userEntityRepository.findByCpfHash(cpfHash)
+    public Optional<User> findByMobileHash(String mobileHash) {
+        return this.userEntityRepository.findByMobileHash(mobileHash)
             .map(UserEntity::toDomain);
     }
 

@@ -37,15 +37,32 @@ public class JpaUserRepositoryIT {
     }
 
     @Test
-    void restoresSavedUserByIdEmailAndCpf() {
+    void restoresSavedUserByIdUsernameEmailAndMobile() {
         User admin = this.userRepository.save(user(randomHash(), null, ERole.ADMIN, null));
         User client = user(randomHash(), randomHash(), ERole.CLIENT, admin.id());
 
         this.userRepository.save(client);
 
         assertThat(this.userRepository.findById(client.id())).contains(client);
+        assertThat(this.userRepository.findByUsername(client.username())).contains(client);
         assertThat(this.userRepository.findByEmailHash(client.emailHash())).contains(client);
-        assertThat(this.userRepository.findByCpfHash(client.cpfHash())).contains(client);
+        assertThat(this.userRepository.findByMobileHash(client.mobileHash())).contains(client);
+    }
+
+    @Test
+    void savesSeveralUsersWithoutEmail() {
+        this.userRepository.save(user(null, randomHash(), ERole.CLIENT, null));
+        User second = this.userRepository.save(user(null, randomHash(), ERole.CLIENT, null));
+
+        assertThat(this.userRepository.findById(second.id())).contains(second);
+    }
+
+    @Test
+    void savesSeveralUsersWithoutMobile() {
+        this.userRepository.save(user(randomHash(), null, ERole.CLIENT, null));
+        User second = this.userRepository.save(user(randomHash(), null, ERole.CLIENT, null));
+
+        assertThat(this.userRepository.findById(second.id())).contains(second);
     }
 
     @Test
@@ -59,6 +76,15 @@ public class JpaUserRepositoryIT {
     }
 
     @Test
+    void rejectsRepeatedUsername() {
+        User first = this.userRepository.save(user(randomHash(), randomHash(), ERole.CLIENT, null));
+        User second = user(first.username(), randomHash(), randomHash(), ERole.CLIENT, null);
+
+        assertThatThrownBy(() -> this.userRepository.save(second))
+            .isInstanceOf(DuplicateUserException.class);
+    }
+
+    @Test
     void rejectsRepeatedEmail() {
         User first = this.userRepository.save(user(randomHash(), randomHash(), ERole.CLIENT, null));
         User second = user(first.emailHash(), randomHash(), ERole.CLIENT, null);
@@ -68,9 +94,9 @@ public class JpaUserRepositoryIT {
     }
 
     @Test
-    void rejectsRepeatedCpf() {
+    void rejectsRepeatedMobile() {
         User first = this.userRepository.save(user(randomHash(), randomHash(), ERole.CLIENT, null));
-        User second = user(randomHash(), first.cpfHash(), ERole.CLIENT, null);
+        User second = user(randomHash(), first.mobileHash(), ERole.CLIENT, null);
 
         assertThatThrownBy(() -> this.userRepository.save(second))
             .isInstanceOf(DuplicateUserException.class);
@@ -92,9 +118,18 @@ public class JpaUserRepositoryIT {
         assertThat(this.userRepository.existsActiveByRole(ERole.ADMIN)).isFalse();
     }
 
-    private static User user(String emailHash, String cpfHash, ERole role, UUID createdBy) {
+    private static User user(String emailHash, String mobileHash, ERole role, UUID createdBy) {
+        return user(randomUsername(), emailHash, mobileHash, role, createdBy);
+    }
+
+    private static User user(String username, String emailHash, String mobileHash, ERole role, UUID createdBy) {
         return new User(
-            UUID.randomUUID(), "Test User", emailHash, cpfHash, randomHash(), role, true, createdBy, CREATED_AT);
+            UUID.randomUUID(), "Test User", username, emailHash, mobileHash, randomHash(), role, true,
+            createdBy, CREATED_AT);
+    }
+
+    private static String randomUsername() {
+        return "u" + UUID.randomUUID().toString().substring(0, 13);
     }
 
     private static String randomHash() {

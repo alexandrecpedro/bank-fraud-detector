@@ -1,7 +1,7 @@
 package com.ai.ml.weka.fraud.infrastructure.security;
 
-import com.ai.ml.weka.fraud.domain.model.user.Cpf;
 import com.ai.ml.weka.fraud.domain.model.user.Email;
+import com.ai.ml.weka.fraud.domain.model.user.Mobile;
 import org.junit.jupiter.api.Test;
 
 import javax.crypto.SecretKey;
@@ -12,7 +12,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 public class HmacPiiHasherTest {
     private static final Email EMAIL = new Email("jane@example.com");
-    private static final Cpf CPF = new Cpf("52998224725");
+    private static final Mobile MOBILE = new Mobile("11987654321");
 
     private final HmacPiiHasher hasher = hasherWithANewKey();
 
@@ -26,13 +26,13 @@ public class HmacPiiHasherTest {
     @Test
     void producesAHashThatFitsTheColumnAndHidesTheValue() {
         assertThat(hasher.hash(EMAIL)).matches("[0-9a-f]{64}");
-        assertThat(hasher.hash(CPF)).matches("[0-9a-f]{64}").doesNotContain(CPF.value());
+        assertThat(hasher.hash(MOBILE)).matches("[0-9a-f]{64}").doesNotContain(MOBILE.value());
     }
 
     @Test
     void givesTheSameHashForTheSameValue() {
         assertThat(hasher.hash(new Email(" Jane@Example.com "))).isEqualTo(hasher.hash(EMAIL));
-        assertThat(hasher.hash(new Cpf("529.982.247-25"))).isEqualTo(hasher.hash(CPF));
+        assertThat(hasher.hash(new Mobile("+55 (11) 98765-4321"))).isEqualTo(hasher.hash(MOBILE));
     }
 
     @Test
@@ -42,6 +42,6 @@ public class HmacPiiHasherTest {
 
     @Test
     void dependsOnTheKey() {
-        assertThat(hasherWithANewKey().hash(CPF)).isNotEqualTo(hasher.hash(CPF));
+        assertThat(hasherWithANewKey().hash(MOBILE)).isNotEqualTo(hasher.hash(MOBILE));
     }
 }

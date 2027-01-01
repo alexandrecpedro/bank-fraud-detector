@@ -10,9 +10,11 @@ import java.util.UUID;
 
 public interface IUserEntityRepository extends JpaRepository<UserEntity, UUID> {
 
+    Optional<UserEntity> findByUsername(String username);
+
     Optional<UserEntity> findByEmailHash(String emailHash);
 
-    Optional<UserEntity> findByCpfHash(String cpfHash);
+    Optional<UserEntity> findByMobileHash(String mobileHash);
 
     boolean existsByRoleAndActiveTrue(ERole role);
 

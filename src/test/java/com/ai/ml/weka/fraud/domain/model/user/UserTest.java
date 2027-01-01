@@ -41,6 +41,35 @@ public class UserTest {
     }
 
     @Test
+    void keepsTheUsernameInLowerCase() {
+        User user = new User(ID, "Ana", "Ana.Silva", "email-hash", null, "password-hash",
+            ERole.CLIENT, true, null, CREATED_AT);
+
+        assertThat(user.username()).isEqualTo("ana.silva");
+    }
+
+    @Test
+    void rejectsAnInvalidUsername() {
+        assertThatThrownBy(() -> new User(ID, "Ana", "a b", "email-hash", null, "password-hash",
+            ERole.CLIENT, true, null, CREATED_AT))
+            .isInstanceOf(InvalidRequestException.class)
+            .hasMessage(EErrorMessage.INVALID_USERNAME.message());
+    }
+
+    @Test
+    void acceptsASingleContact() {
+        assertThat(userWithContacts("email-hash", null).mobileHash()).isNull();
+        assertThat(userWithContacts(null, "mobile-hash").emailHash()).isNull();
+    }
+
+    @Test
+    void requiresAtLeastOneContact() {
+        assertThatThrownBy(() -> userWithContacts(null, null))
+            .isInstanceOf(InvalidRequestException.class)
+            .hasMessage(EErrorMessage.INVALID_REQUEST.message());
+    }
+
+    @Test
     void letsAnActiveUserRegisterOnlyTheRolesItsRoleAllows() {
         User admin = user("Ana", ERole.ADMIN, true);
         User client = user("Bia", ERole.CLIENT, true);
@@ -77,25 +106,26 @@ public class UserTest {
     }
 
     @Test
-    void requiresTheIdentificationEmailPasswordRoleAndCreationInstant() {
+    void requiresTheIdentificationPasswordRoleAndCreationInstant() {
         assertThatNullPointerException()
-            .isThrownBy(() -> new User(null, "Ana", "email", null, "password", ERole.CLIENT, true, null, CREATED_AT))
+            .isThrownBy(() -> new User(null, "Ana", "ana", "email", null, "password", ERole.CLIENT, true, null, CREATED_AT))
             .withMessage("id");
         assertThatNullPointerException()
-            .isThrownBy(() -> new User(ID, "Ana", null, null, "password", ERole.CLIENT, true, null, CREATED_AT))
-            .withMessage("emailHash");
-        assertThatNullPointerException()
-            .isThrownBy(() -> new User(ID, "Ana", "email", null, null, ERole.CLIENT, true, null, CREATED_AT))
+            .isThrownBy(() -> new User(ID, "Ana", "ana", "email", null, null, ERole.CLIENT, true, null, CREATED_AT))
             .withMessage("passwordHash");
         assertThatNullPointerException()
-            .isThrownBy(() -> new User(ID, "Ana", "email", null, "password", null, true, null, CREATED_AT))
+            .isThrownBy(() -> new User(ID, "Ana", "ana", "email", null, "password", null, true, null, CREATED_AT))
             .withMessage("role");
         assertThatNullPointerException()
-            .isThrownBy(() -> new User(ID, "Ana", "email", null, "password", ERole.CLIENT, true, null, null))
+            .isThrownBy(() -> new User(ID, "Ana", "ana", "email", null, "password", ERole.CLIENT, true, null, null))
             .withMessage("createdAt");
     }
 
     private static User user(String name, ERole role, boolean active) {
-        return new User(ID, name, "email-hash", "cpf-hash", "password-hash", role, active, null, CREATED_AT);
+        return new User(ID, name, "ana", "email-hash", "mobile-hash", "password-hash", role, active, null, CREATED_AT);
+    }
+
+    private static User userWithContacts(String emailHash, String mobileHash) {
+        return new User(ID, "Ana", "ana", emailHash, mobileHash, "password-hash", ERole.CLIENT, true, null, CREATED_AT);
     }
 }

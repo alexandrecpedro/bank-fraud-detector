@@ -1,20 +1,26 @@
 package com.ai.ml.weka.fraud.domain.model.user;
 
+import com.ai.ml.weka.fraud.domain.exception.EErrorMessage;
+import com.ai.ml.weka.fraud.domain.exception.InvalidRequestException;
+
 import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
 
 /**
- * Registered user. Email, CPF and password are only known as hashes.
+ * Registered user. Email, mobile and password are only known as hashes.
+ * At least one of the email and mobile hashes is required.
  *
- * @param cpfHash   null for the initial administrator, who has no CPF
- * @param createdBy null for the initial administrator
+ * @param emailHash  null when the user registered only a mobile
+ * @param mobileHash null when the user registered only an email
+ * @param createdBy  null for the initial administrator
  */
 public record User(
     UUID id,
     String name,
+    String username,
     String emailHash,
-    String cpfHash,
+    String mobileHash,
     String passwordHash,
     ERole role,
     boolean active,
@@ -23,11 +29,14 @@ public record User(
 
     public User {
         Objects.requireNonNull(id, "id");
-        Objects.requireNonNull(emailHash, "emailHash");
         Objects.requireNonNull(passwordHash, "passwordHash");
         Objects.requireNonNull(role, "role");
         Objects.requireNonNull(createdAt, "createdAt");
+        if (emailHash == null && mobileHash == null) {
+            throw new InvalidRequestException(EErrorMessage.INVALID_REQUEST.message());
+        }
         name = new PersonName(name).value();
+        username = new Username(username).value();
     }
 
     public boolean canCreate(ERole target) {
@@ -36,7 +45,7 @@ public record User(
 
     public User withPasswordHash(String newPasswordHash) {
         return new User(
-            id, name, emailHash, cpfHash, newPasswordHash, role, active, createdBy, createdAt);
+            id, name, username, emailHash, mobileHash, newPasswordHash, role, active, createdBy, createdAt);
     }
 
     @Override

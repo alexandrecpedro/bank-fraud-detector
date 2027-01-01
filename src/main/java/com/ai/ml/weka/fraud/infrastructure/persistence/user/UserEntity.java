@@ -16,11 +16,14 @@ public class UserEntity {
     @Column(nullable = false)
     private String name;
 
-    @Column(name = "email_hash", nullable = false)
+    @Column(nullable = false)
+    private String username;
+
+    @Column(name = "email_hash")
     private String emailHash;
 
-    @Column(name = "cpf_hash")
-    private String cpfHash;
+    @Column(name = "mobile_hash")
+    private String mobileHash;
 
     @Column(name = "password_hash", nullable = false)
     private String passwordHash;
@@ -45,8 +48,9 @@ public class UserEntity {
         UserEntity entity = new UserEntity();
         entity.id = user.id();
         entity.name = user.name();
+        entity.username = user.username();
         entity.emailHash = user.emailHash();
-        entity.cpfHash = user.cpfHash();
+        entity.mobileHash = user.mobileHash();
         entity.passwordHash = user.passwordHash();
         entity.role = user.role();
         entity.active = user.active();
@@ -57,6 +61,6 @@ public class UserEntity {
 
     User toDomain() {
         return new User(
-            id, name, emailHash, cpfHash, passwordHash, role, active, createdBy, createdAt);
+            id, name, username, emailHash, mobileHash, passwordHash, role, active, createdBy, createdAt);
     }
 }
