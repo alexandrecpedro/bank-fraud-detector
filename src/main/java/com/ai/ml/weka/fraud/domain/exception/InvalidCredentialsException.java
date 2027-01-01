@@ -8,6 +8,6 @@ package com.ai.ml.weka.fraud.domain.exception;
 public class InvalidCredentialsException extends RuntimeException {
 
     public InvalidCredentialsException() {
-        super("Invalid credentials!");
+        super(EErrorMessage.INVALID_CREDENTIALS.message());
     }
 }
