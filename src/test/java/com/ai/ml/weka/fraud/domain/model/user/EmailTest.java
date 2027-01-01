@@ -28,7 +28,7 @@ public class EmailTest {
     void rejectsAnInvalidAddress(String input) {
         assertThatThrownBy(() -> new Email(input))
             .isInstanceOf(InvalidRequestException.class)
-            .hasMessage("Invalid email");
+            .hasMessage("Invalid email!");
     }
 
     @Test
