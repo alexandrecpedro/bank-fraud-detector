@@ -64,9 +64,9 @@ When changing the data, update `transactions.arff` and `transactions.csv` togeth
   - Already authorized, once the tested code is committed: temporary files and copies created by the tests.
 - [ ] Consider a hook after commits to trigger it. Commits are made in IntelliJ, which Claude Code hooks do not see: it would need a Git `post-commit` hook, and that one should only report candidates.
 
-## Rate limiting and DoS protection (not started)
+## Rate limiting and DoS protection (in progress)
 
-Noted on 2027-01-01. Nothing limits the request rate today. Do it together with the authentication endpoints, and before exposing the API publicly.
+Noted on 2027-01-01. Only login attempts are limited so far, per username, in the application service (`fraud.security.login-rate-limit`, 5 per minute by default, in memory); over the limit it answers like wrong credentials. No other request is limited. Do it together with the authentication endpoints, and before exposing the API publicly.
 
 **Scope:** limits in the application slow down abuse, brute force and expensive calls. They do not stop a volumetric DDoS, which has to be filtered before it reaches the application (CDN, WAF or reverse proxy with connection limits).
 
@@ -101,7 +101,8 @@ Starting values, to be tuned with real traffic and configured in properties. End
 
 ### To do
 
-- [ ] Output port for the limiter and an in-memory adapter (evaluate Bucket4j, checking compatibility with the Spring Boot version).
+- [x] Login limit per username: `ILoginRateLimiter` port and in-memory fixed-window adapter, checked before the user lookup and the password hash.
+- [ ] Generalize the limiter for the other endpoints and keys (evaluate Bucket4j, checking compatibility with the Spring Boot version).
 - [ ] Filter in `presentation.rest.security`: IP limit before authentication, user limit after it; policies in a map per route, without chains of `if`.
 - [ ] Limits in configuration properties, validated at startup.
 - [ ] Concurrency cap for password hashing.

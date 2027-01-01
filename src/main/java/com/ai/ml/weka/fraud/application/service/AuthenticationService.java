@@ -21,6 +21,7 @@ public class AuthenticationService implements IAuthentication {
     private final IUserRepository userRepository;
     private final IPasswordHasher passwordHasher;
     private final ILoginAttemptsRepository loginAttemptsRepository;
+    private final ILoginRateLimiter loginRateLimiter;
     private final ISessionTokenRepository sessionTokenRepository;
     private final IAccessTokenIssuer accessTokenIssuer;
     private final ISecretGenerator refreshTokenGenerator;
@@ -29,16 +30,20 @@ public class AuthenticationService implements IAuthentication {
     /** Checked when the user does not exist, so that the response time does not reveal it. */
     private final String unknownUserHash;
 
-    public AuthenticationService(IUserRepository userRepository,
-                                 IPasswordHasher passwordHasher,
-                                 ILoginAttemptsRepository loginAttemptsRepository,
-                                 ISessionTokenRepository sessionTokenRepository,
-                                 IAccessTokenIssuer accessTokenIssuer,
-                                 ISecretGenerator refreshTokenGenerator,
-                                 Clock clock) {
+    public AuthenticationService(
+        IUserRepository userRepository,
+        IPasswordHasher passwordHasher,
+        ILoginAttemptsRepository loginAttemptsRepository,
+        ILoginRateLimiter loginRateLimiter,
+        ISessionTokenRepository sessionTokenRepository,
+        IAccessTokenIssuer accessTokenIssuer,
+        ISecretGenerator refreshTokenGenerator,
+        Clock clock
+    ) {
         this.userRepository = userRepository;
         this.passwordHasher = passwordHasher;
         this.loginAttemptsRepository = loginAttemptsRepository;
+        this.loginRateLimiter = loginRateLimiter;
         this.sessionTokenRepository = sessionTokenRepository;
         this.accessTokenIssuer = accessTokenIssuer;
         this.refreshTokenGenerator = refreshTokenGenerator;
@@ -48,6 +53,8 @@ public class AuthenticationService implements IAuthentication {
 
     @Override
     public IssuedTokens login(Credentials credentials) {
+        requireWithinRateLimit(credentials.login());
+
         Instant now = this.clock.instant();
         Optional<User> found = findByLogin(credentials.login());
         boolean passwordMatches = this.passwordHasher.matches(
@@ -89,6 +96,14 @@ public class AuthenticationService implements IAuthentication {
     public void logout(UUID sessionId) {
         this.sessionTokenRepository.revokeSession(sessionId, this.clock.instant());
         LOGGER.info("Session {} ended", sessionId);
+    }
+
+    /** Runs before any lookup or hashing, so that refused attempts stay cheap. */
+    private void requireWithinRateLimit(String login) {
+        if (!this.loginRateLimiter.tryAcquire(login)) {
+            LOGGER.warn("Login rate limit exceeded");
+            throw new InvalidCredentialsException();
+        }
     }
 
     private Optional<User> findByLogin(String login) {

@@ -17,7 +17,7 @@ docker compose up -d --wait    # PostgreSQL and Mailpit (http://localhost:8025)
 
 ## Architecture (`com.ai.ml.weka.fraud`)
 
-- `domain`: models and exceptions in plain Java; `model` has the `analysis`, `paging`, `report` and `training` subpackages; `rule` has the fraud rules.
+- `domain`: models and exceptions in plain Java; `model` has the `analysis`, `paging`, `report`, `throttling`, `training` and `user` subpackages; `rule` has the fraud rules.
 - `application`: services and ports; `port.in` has the use case interfaces and `port.out` the interfaces that `infrastructure` implements; does not depend on `infrastructure`.
 - Controllers and runners depend on `port.in`, never on a concrete service.
 - `infrastructure`: Weka, JPA, configuration, monitoring; implements the ports. `persistence` has the `analysis`, `evaluation` and `training` subpackages; `report` has the OpenPDF generator.

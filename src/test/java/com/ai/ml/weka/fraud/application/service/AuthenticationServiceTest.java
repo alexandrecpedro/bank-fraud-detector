@@ -44,6 +44,8 @@ public class AuthenticationServiceTest {
     @Mock
     private ILoginAttemptsRepository loginAttemptsRepository;
     @Mock
+    private ILoginRateLimiter loginRateLimiter;
+    @Mock
     private ISessionTokenRepository sessionTokenRepository;
     @Mock
     private IAccessTokenIssuer accessTokenIssuer;
@@ -60,12 +62,13 @@ public class AuthenticationServiceTest {
     void setUp() {
         when(this.passwordHasher.hash(anyString())).thenReturn("unknown-user-hash");
         this.authenticationService = new AuthenticationService(this.userRepository, this.passwordHasher,
-            this.loginAttemptsRepository, this.sessionTokenRepository, this.accessTokenIssuer,
-            this.secretGenerator, Clock.fixed(NOW, ZoneOffset.UTC));
+            this.loginAttemptsRepository, this.loginRateLimiter, this.sessionTokenRepository,
+            this.accessTokenIssuer, this.secretGenerator, Clock.fixed(NOW, ZoneOffset.UTC));
     }
 
     @Test
     void loginIssuesTokensStoringOnlyTheRefreshTokenHash() {
+        withinRateLimit(USERNAME);
         usernameBelongsTo(user(true));
         passwordIs(true);
         attemptsAre(LoginAttempts.none());
@@ -86,6 +89,7 @@ public class AuthenticationServiceTest {
 
     @Test
     void loginIgnoresTheCaseOfTheUsername() {
+        withinRateLimit("ANA");
         usernameBelongsTo(user(true));
         passwordIs(true);
         attemptsAre(LoginAttempts.none());
@@ -97,7 +101,19 @@ public class AuthenticationServiceTest {
     }
 
     @Test
+    void loginOverTheRateLimitIsRejectedBeforeAnyLookupOrHashing() {
+        when(this.loginRateLimiter.tryAcquire(USERNAME)).thenReturn(false);
+
+        rejectsLogin(USERNAME);
+
+        verify(this.passwordHasher, never()).matches(any(), any());
+        verifyNoInteractions(this.userRepository, this.loginAttemptsRepository,
+            this.sessionTokenRepository, this.accessTokenIssuer);
+    }
+
+    @Test
     void wrongPasswordCountsAFailure() {
+        withinRateLimit(USERNAME);
         usernameBelongsTo(user(true));
         passwordIs(false);
         attemptsAre(LoginAttempts.none());
@@ -110,6 +126,8 @@ public class AuthenticationServiceTest {
 
     @Test
     void unknownUserStillHasAPasswordVerified() {
+        withinRateLimit(USERNAME);
+
         rejectsLogin(USERNAME);
 
         verify(this.passwordHasher).matches(PASSWORD, "unknown-user-hash");
@@ -117,6 +135,8 @@ public class AuthenticationServiceTest {
 
     @Test
     void malformedLoginIsRejectedAsUnknown() {
+        withinRateLimit("not a username");
+
         rejectsLogin("not a username");
 
         verify(this.passwordHasher).matches(PASSWORD, "unknown-user-hash");
@@ -125,6 +145,7 @@ public class AuthenticationServiceTest {
 
     @Test
     void lockedUserCannotLogInEvenWithTheRightPassword() {
+        withinRateLimit(USERNAME);
         usernameBelongsTo(user(true));
         passwordIs(true);
         attemptsAre(new LoginAttempts(5, NOW.plusSeconds(60)));
@@ -136,6 +157,7 @@ public class AuthenticationServiceTest {
 
     @Test
     void inactiveUserCannotLogIn() {
+        withinRateLimit(USERNAME);
         usernameBelongsTo(user(false));
         passwordIs(true);
 
@@ -214,6 +236,10 @@ public class AuthenticationServiceTest {
         this.authenticationService.logout(SESSION_ID);
 
         verify(this.sessionTokenRepository).revokeSession(SESSION_ID, NOW);
+    }
+
+    private void withinRateLimit(String login) {
+        when(this.loginRateLimiter.tryAcquire(login)).thenReturn(true);
     }
 
     private void usernameBelongsTo(User user) {
