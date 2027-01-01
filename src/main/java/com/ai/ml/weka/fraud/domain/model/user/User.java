@@ -1,7 +1,5 @@
 package com.ai.ml.weka.fraud.domain.model.user;
 
-import com.ai.ml.weka.fraud.domain.exception.InvalidRequestException;
-
 import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
@@ -23,18 +21,13 @@ public record User(
     UUID createdBy,
     Instant createdAt) {
 
-    private static final int MAX_NAME_LENGTH = 120;
-
     public User {
         Objects.requireNonNull(id, "id");
         Objects.requireNonNull(emailHash, "emailHash");
         Objects.requireNonNull(passwordHash, "passwordHash");
         Objects.requireNonNull(role, "role");
         Objects.requireNonNull(createdAt, "createdAt");
-        name = name == null ? "" : name.strip();
-        if (name.isEmpty() || name.length() > MAX_NAME_LENGTH) {
-            throw new InvalidRequestException("Invalid name!");
-        }
+        name = new PersonName(name).value();
     }
 
     public boolean canCreate(ERole target) {
