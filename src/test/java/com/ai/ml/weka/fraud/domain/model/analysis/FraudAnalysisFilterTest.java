@@ -1,5 +1,6 @@
 package com.ai.ml.weka.fraud.domain.model.analysis;
 
+import com.ai.ml.weka.fraud.domain.exception.EErrorMessage;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
@@ -27,12 +28,12 @@ public class FraudAnalysisFilterTest {
 
     @ParameterizedTest
     @CsvSource(textBlock = """
-            10, 1, ,                     ,                     Minimum amount cannot be greater than maximum amount!
-            ,   , 2026-12-31T00:00:00Z, 2026-01-01T00:00:00Z, Start date cannot be after end date!
+            10, 1, ,                     ,                     INVALID_AMOUNT_RANGE
+            ,   , 2026-12-31T00:00:00Z, 2026-01-01T00:00:00Z, INVALID_DATE_RANGE
             """)
-    void rejectsInvertedRanges(Double minAmount, Double maxAmount, Instant from, Instant to, String message) {
+    void rejectsInvertedRanges(Double minAmount, Double maxAmount, Instant from, Instant to, EErrorMessage error) {
         assertThatThrownBy(() -> new FraudAnalysisFilter(null, null, minAmount, maxAmount, from, to))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessage(message);
+            .hasMessage(error.message());
     }
 }

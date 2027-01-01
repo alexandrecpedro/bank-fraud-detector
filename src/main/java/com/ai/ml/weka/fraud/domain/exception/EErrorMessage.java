@@ -4,8 +4,10 @@ package com.ai.ml.weka.fraud.domain.exception;
  * Standard error messages. They tell the caller as little as possible about the rules behind them.
  */
 public enum EErrorMessage {
+    INVALID_AMOUNT_RANGE("Minimum amount cannot be greater than maximum amount!"),
     INVALID_CPF("Invalid CPF!"),
     INVALID_CREDENTIALS("Invalid credentials!"),
+    INVALID_DATE_RANGE("Start date cannot be after end date!"),
     INVALID_EMAIL("Invalid email!"),
     INVALID_NAME("Invalid name!"),
     INVALID_PASSWORD("Invalid password!"),

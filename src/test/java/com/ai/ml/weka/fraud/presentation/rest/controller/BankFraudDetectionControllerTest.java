@@ -3,6 +3,7 @@ package com.ai.ml.weka.fraud.presentation.rest.controller;
 import com.ai.ml.weka.fraud.application.port.in.IFraudAnalysisQuery;
 import com.ai.ml.weka.fraud.application.port.in.IFraudAnalyzer;
 import com.ai.ml.weka.fraud.domain.exception.AnalysisNotFoundException;
+import com.ai.ml.weka.fraud.domain.exception.EErrorMessage;
 import com.ai.ml.weka.fraud.domain.exception.FraudDetectionException;
 import com.ai.ml.weka.fraud.domain.exception.ModelNotReadyException;
 import com.ai.ml.weka.fraud.domain.model.EOrigin;
@@ -129,7 +130,7 @@ public class BankFraudDetectionControllerTest {
     void rejectsAnInvertedAmountRange() throws Exception {
         mockMvc.perform(get(ANALYSES + "?minAmount=10&maxAmount=1"))
             .andExpect(status().isBadRequest())
-            .andExpect(jsonPath("$.detail").value("Minimum amount cannot be greater than maximum amount!"));
+            .andExpect(jsonPath("$.detail").value(EErrorMessage.INVALID_AMOUNT_RANGE.message()));
     }
 
     @Test

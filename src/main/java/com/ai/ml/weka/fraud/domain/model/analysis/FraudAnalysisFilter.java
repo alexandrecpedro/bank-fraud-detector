@@ -1,5 +1,6 @@
 package com.ai.ml.weka.fraud.domain.model.analysis;
 
+import com.ai.ml.weka.fraud.domain.exception.EErrorMessage;
 import com.ai.ml.weka.fraud.domain.exception.InvalidRequestException;
 import com.ai.ml.weka.fraud.domain.model.EOrigin;
 
@@ -16,10 +17,10 @@ public record FraudAnalysisFilter(
 ) {
     public FraudAnalysisFilter {
         if (minAmount != null && maxAmount != null && minAmount > maxAmount) {
-            throw new InvalidRequestException("Minimum amount cannot be greater than maximum amount!");
+            throw new InvalidRequestException(EErrorMessage.INVALID_AMOUNT_RANGE.message());
         }
         if (from != null && to != null && from.isAfter(to)) {
-            throw new InvalidRequestException("Start date cannot be after end date!");
+            throw new InvalidRequestException(EErrorMessage.INVALID_DATE_RANGE.message());
         }
     }
 }
