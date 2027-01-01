@@ -2,6 +2,7 @@ package com.ai.ml.weka.fraud.presentation.rest.controller;
 
 import com.ai.ml.weka.fraud.application.port.in.IModelTrainer;
 import com.ai.ml.weka.fraud.application.port.in.IModelTrainingStatusQuery;
+import com.ai.ml.weka.fraud.domain.exception.EErrorMessage;
 import com.ai.ml.weka.fraud.domain.exception.TrainingInProgressException;
 import com.ai.ml.weka.fraud.domain.model.training.ETrainingStatus;
 import com.ai.ml.weka.fraud.presentation.rest.exception.ApiExceptionHandler;
@@ -42,7 +43,7 @@ public class ModelTrainingControllerTest {
 
         this.mockMvc.perform(post(PATH))
             .andExpect(status().isConflict())
-            .andExpect(jsonPath("$.detail").value("A model training is already in progress!"));
+            .andExpect(jsonPath("$.detail").value(EErrorMessage.TRAINING_IN_PROGRESS.message()));
     }
 
     @Test
