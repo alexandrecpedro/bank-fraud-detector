@@ -1,6 +1,7 @@
 package com.ai.ml.weka.fraud.application.service;
 
 import com.ai.ml.weka.fraud.application.port.out.*;
+import com.ai.ml.weka.fraud.application.service.credential.IPasswordReplacer;
 import com.ai.ml.weka.fraud.domain.exception.InvalidCredentialsException;
 import com.ai.ml.weka.fraud.domain.model.user.*;
 import org.junit.jupiter.api.BeforeEach;
@@ -18,12 +19,10 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.function.UnaryOperator;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -41,30 +40,22 @@ public class PasswordResetServiceTest {
     @Mock
     private IPiiHasher piiHasher;
     @Mock
-    private IPasswordHasher passwordHasher;
-    @Mock
     private ISecretGenerator secretGenerator;
     @Mock
     private IPasswordResetCodeRepository passwordResetCodeRepository;
     @Mock
     private IPasswordResetSender passwordResetSender;
     @Mock
-    private ILoginAttemptsRepository loginAttemptsRepository;
-    @Mock
-    private ISessionTokenRepository sessionTokenRepository;
+    private IPasswordReplacer passwordReplacer;
     @Captor
     private ArgumentCaptor<PasswordResetCode> savedCode;
-    @Captor
-    private ArgumentCaptor<User> savedUser;
-    @Captor
-    private ArgumentCaptor<UnaryOperator<LoginAttempts>> attemptsChange;
 
     private PasswordResetService passwordResetService;
 
     @BeforeEach
     void setUp() {
-        this.passwordResetService = new PasswordResetService(this.userRepository, this.piiHasher, this.passwordHasher, this.secretGenerator,
-            this.passwordResetCodeRepository, this.passwordResetSender, this.loginAttemptsRepository, this.sessionTokenRepository,
+        this.passwordResetService = new PasswordResetService(this.userRepository, this.piiHasher, this.secretGenerator,
+            this.passwordResetCodeRepository, this.passwordResetSender, this.passwordReplacer,
             Clock.fixed(NOW, ZoneOffset.UTC));
     }
 
@@ -105,20 +96,15 @@ public class PasswordResetServiceTest {
     }
 
     @Test
-    void storesTheNewPasswordAndEndsEverySession() {
+    void replacesThePasswordOfTheCodeOwner() {
+        User user = user(true);
         givenAStoredCode(code(NOW, null));
-        when(this.userRepository.findById(USER_ID)).thenReturn(Optional.of(user(true)));
+        when(this.userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
         when(this.passwordResetCodeRepository.markUsed(CODE_ID, NOW)).thenReturn(true);
-        when(this.passwordHasher.hash(NEW_PASSWORD.value())).thenReturn("new-password-hash");
 
         this.passwordResetService.resetPassword(CODE, NEW_PASSWORD);
 
-        verify(this.userRepository).save(this.savedUser.capture());
-        assertThat(this.savedUser.getValue().passwordHash()).isEqualTo("new-password-hash");
-        verify(this.loginAttemptsRepository).update(eq(USER_ID), this.attemptsChange.capture());
-        assertThat(this.attemptsChange.getValue().apply(LoginAttempts.none().registerFailure(NOW)))
-            .isEqualTo(LoginAttempts.none());
-        verify(this.sessionTokenRepository).revokeAllByUserId(USER_ID, NOW);
+        verify(this.passwordReplacer).replace(user, NEW_PASSWORD);
     }
 
     @Test
@@ -128,7 +114,7 @@ public class PasswordResetServiceTest {
 
         assertRejected();
 
-        verifyNoInteractions(this.userRepository);
+        verifyNoInteractions(this.userRepository, this.passwordReplacer);
     }
 
     @Test
@@ -137,7 +123,7 @@ public class PasswordResetServiceTest {
 
         assertRejected();
 
-        verifyNoInteractions(this.userRepository);
+        verifyNoInteractions(this.userRepository, this.passwordReplacer);
     }
 
     @Test
@@ -146,7 +132,7 @@ public class PasswordResetServiceTest {
 
         assertRejected();
 
-        verifyNoInteractions(this.userRepository);
+        verifyNoInteractions(this.userRepository, this.passwordReplacer);
     }
 
     @Test
@@ -157,7 +143,7 @@ public class PasswordResetServiceTest {
         assertRejected();
 
         verify(this.passwordResetCodeRepository, never()).markUsed(any(), any());
-        assertNothingChanged();
+        verifyNoInteractions(this.passwordReplacer);
     }
 
     @Test
@@ -168,7 +154,7 @@ public class PasswordResetServiceTest {
 
         assertRejected();
 
-        assertNothingChanged();
+        verifyNoInteractions(this.passwordReplacer);
     }
 
     private void givenTheEmailBelongsTo(User user) {
@@ -184,11 +170,6 @@ public class PasswordResetServiceTest {
     private void assertRejected() {
         assertThatThrownBy(() -> this.passwordResetService.resetPassword(CODE, NEW_PASSWORD))
             .isInstanceOf(InvalidCredentialsException.class);
-    }
-
-    private void assertNothingChanged() {
-        verify(this.userRepository, never()).save(any());
-        verifyNoInteractions(this.passwordHasher, this.loginAttemptsRepository, this.sessionTokenRepository);
     }
 
     private static PasswordResetCode code(Instant issuedAt, Instant usedAt) {

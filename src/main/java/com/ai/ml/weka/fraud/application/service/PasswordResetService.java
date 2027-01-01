@@ -2,6 +2,7 @@ package com.ai.ml.weka.fraud.application.service;
 
 import com.ai.ml.weka.fraud.application.port.in.IPasswordReset;
 import com.ai.ml.weka.fraud.application.port.out.*;
+import com.ai.ml.weka.fraud.application.service.credential.IPasswordReplacer;
 import com.ai.ml.weka.fraud.domain.exception.InvalidCredentialsException;
 import com.ai.ml.weka.fraud.domain.model.user.*;
 import org.slf4j.Logger;
@@ -18,31 +19,27 @@ public class PasswordResetService implements IPasswordReset {
 
     private final IUserRepository userRepository;
     private final IPiiHasher piiHasher;
-    private final IPasswordHasher passwordHasher;
     private final ISecretGenerator secretGenerator;
     private final IPasswordResetCodeRepository resetCodeRepository;
     private final IPasswordResetSender resetSender;
-    private final ILoginAttemptsRepository loginAttemptsRepository;
-    private final ISessionTokenRepository sessionTokenRepository;
+    private final IPasswordReplacer passwordReplacer;
     private final Clock clock;
 
-    public PasswordResetService(IUserRepository userRepository,
-                                IPiiHasher piiHasher,
-                                IPasswordHasher passwordHasher,
-                                ISecretGenerator secretGenerator,
-                                IPasswordResetCodeRepository resetCodeRepository,
-                                IPasswordResetSender resetSender,
-                                ILoginAttemptsRepository loginAttemptsRepository,
-                                ISessionTokenRepository sessionTokenRepository,
-                                Clock clock) {
+    public PasswordResetService(
+        IUserRepository userRepository,
+        IPiiHasher piiHasher,
+        ISecretGenerator secretGenerator,
+        IPasswordResetCodeRepository resetCodeRepository,
+        IPasswordResetSender resetSender,
+        IPasswordReplacer passwordReplacer,
+        Clock clock
+    ) {
         this.userRepository = userRepository;
         this.piiHasher = piiHasher;
-        this.passwordHasher = passwordHasher;
         this.secretGenerator = secretGenerator;
         this.resetCodeRepository = resetCodeRepository;
         this.resetSender = resetSender;
-        this.loginAttemptsRepository = loginAttemptsRepository;
-        this.sessionTokenRepository = sessionTokenRepository;
+        this.passwordReplacer = passwordReplacer;
         this.clock = clock;
     }
 
@@ -68,9 +65,7 @@ public class PasswordResetService implements IPasswordReset {
             throw new InvalidCredentialsException();
         }
 
-        this.userRepository.save(user.withPasswordHash(this.passwordHasher.hash(newPassword.value())));
-        this.loginAttemptsRepository.update(user.id(), attempts -> LoginAttempts.none());
-        this.sessionTokenRepository.revokeAllByUserId(user.id(), now);
+        this.passwordReplacer.replace(user, newPassword);
         LOGGER.info("User {} reset the password", user.id());
     }
 

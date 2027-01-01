@@ -1,13 +1,10 @@
 package com.ai.ml.weka.fraud.application.service;
 
-import com.ai.ml.weka.fraud.application.port.out.ILoginAttemptsRepository;
-import com.ai.ml.weka.fraud.application.port.out.IPasswordHasher;
-import com.ai.ml.weka.fraud.application.port.out.ISessionTokenRepository;
 import com.ai.ml.weka.fraud.application.port.out.IUserRepository;
+import com.ai.ml.weka.fraud.application.service.credential.IPasswordReplacer;
 import com.ai.ml.weka.fraud.domain.exception.EErrorMessage;
 import com.ai.ml.weka.fraud.domain.exception.RoleNotAllowedException;
 import com.ai.ml.weka.fraud.domain.model.user.ERole;
-import com.ai.ml.weka.fraud.domain.model.user.LoginAttempts;
 import com.ai.ml.weka.fraud.domain.model.user.Password;
 import com.ai.ml.weka.fraud.domain.model.user.User;
 import org.junit.jupiter.api.BeforeEach;
@@ -16,23 +13,16 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
-import org.mockito.ArgumentCaptor;
-import org.mockito.Captor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.time.Clock;
 import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.function.UnaryOperator;
 import java.util.stream.Stream;
 
-import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -46,45 +36,22 @@ public class PasswordAssignmentServiceTest {
     @Mock
     private IUserRepository userRepository;
     @Mock
-    private IPasswordHasher passwordHasher;
-    @Mock
-    private ILoginAttemptsRepository loginAttemptsRepository;
-    @Mock
-    private ISessionTokenRepository sessionTokenRepository;
-    @Captor
-    private ArgumentCaptor<User> savedUser;
-    @Captor
-    private ArgumentCaptor<UnaryOperator<LoginAttempts>> attemptsChange;
+    private IPasswordReplacer passwordReplacer;
 
     private PasswordAssignmentService passwordAssignmentService;
 
     @BeforeEach
     void setUp() {
-        this.passwordAssignmentService = new PasswordAssignmentService(this.userRepository, this.passwordHasher,
-            this.loginAttemptsRepository, this.sessionTokenRepository, Clock.fixed(NOW, ZoneOffset.UTC));
+        this.passwordAssignmentService = new PasswordAssignmentService(this.userRepository, this.passwordReplacer);
     }
 
     @Test
-    void storesTheHashOfTheNewPassword() {
-        givenAnAdminAndAUserWithoutEmail();
+    void replacesThePasswordOfTheUser() {
+        User target = givenAnAdminAndAUserWithoutEmail();
 
         assign(TARGET_USERNAME);
 
-        verify(this.userRepository).save(this.savedUser.capture());
-        assertThat(this.savedUser.getValue().passwordHash()).isEqualTo("new-password-hash");
-        assertThat(this.savedUser.getValue().id()).isEqualTo(TARGET_ID);
-    }
-
-    @Test
-    void clearsTheFailuresAndEndsEverySessionOfTheUser() {
-        givenAnAdminAndAUserWithoutEmail();
-
-        assign(TARGET_USERNAME);
-
-        verify(this.loginAttemptsRepository).update(eq(TARGET_ID), this.attemptsChange.capture());
-        assertThat(this.attemptsChange.getValue().apply(LoginAttempts.none().registerFailure(NOW)))
-            .isEqualTo(LoginAttempts.none());
-        verify(this.sessionTokenRepository).revokeAllByUserId(TARGET_ID, NOW);
+        verify(this.passwordReplacer).replace(target, NEW_PASSWORD);
     }
 
     @Test
@@ -153,11 +120,11 @@ public class PasswordAssignmentServiceTest {
             Named.of("with email", user(TARGET_ID, TARGET_USERNAME, "email-hash", ERole.CLIENT, true)));
     }
 
-    private void givenAnAdminAndAUserWithoutEmail() {
+    private User givenAnAdminAndAUserWithoutEmail() {
+        User target = user(TARGET_ID, TARGET_USERNAME, null, ERole.CLIENT, true);
         when(this.userRepository.findById(ADMIN_ID)).thenReturn(Optional.of(admin("email-hash")));
-        when(this.userRepository.findByUsername(TARGET_USERNAME))
-            .thenReturn(Optional.of(user(TARGET_ID, TARGET_USERNAME, null, ERole.CLIENT, true)));
-        when(this.passwordHasher.hash(NEW_PASSWORD.value())).thenReturn("new-password-hash");
+        when(this.userRepository.findByUsername(TARGET_USERNAME)).thenReturn(Optional.of(target));
+        return target;
     }
 
     private void assign(String username) {
@@ -168,8 +135,7 @@ public class PasswordAssignmentServiceTest {
         assertThatThrownBy(() -> assign(username))
             .isInstanceOf(RoleNotAllowedException.class)
             .hasMessage(EErrorMessage.OPERATION_NOT_ALLOWED.message());
-        verify(this.userRepository, never()).save(any());
-        verifyNoInteractions(this.passwordHasher, this.loginAttemptsRepository, this.sessionTokenRepository);
+        verifyNoInteractions(this.passwordReplacer);
     }
 
     private static User admin(String emailHash) {

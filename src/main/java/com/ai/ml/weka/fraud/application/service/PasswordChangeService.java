@@ -1,61 +1,35 @@
 package com.ai.ml.weka.fraud.application.service;
 
 import com.ai.ml.weka.fraud.application.port.in.IPasswordChange;
-import com.ai.ml.weka.fraud.application.port.out.ILoginAttemptsRepository;
-import com.ai.ml.weka.fraud.application.port.out.IPasswordHasher;
-import com.ai.ml.weka.fraud.application.port.out.ISessionTokenRepository;
-import com.ai.ml.weka.fraud.application.port.out.IUserRepository;
-import com.ai.ml.weka.fraud.domain.exception.InvalidCredentialsException;
+import com.ai.ml.weka.fraud.application.service.credential.ICurrentPasswordVerifier;
+import com.ai.ml.weka.fraud.application.service.credential.IPasswordReplacer;
 import com.ai.ml.weka.fraud.domain.model.user.User;
-import com.ai.ml.weka.fraud.domain.model.user.LoginAttempts;
 import com.ai.ml.weka.fraud.domain.model.user.Password;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
-import java.time.Clock;
-import java.time.Instant;
 import java.util.UUID;
 
 @Service
 public class PasswordChangeService implements IPasswordChange {
     private static final Logger LOGGER = LoggerFactory.getLogger(PasswordChangeService.class);
 
-    private final IUserRepository userRepository;
-    private final IPasswordHasher passwordHasher;
-    private final ILoginAttemptsRepository loginAttemptsRepository;
-    private final ISessionTokenRepository sessionTokenRepository;
-    private final Clock clock;
+    private final ICurrentPasswordVerifier currentPasswordVerifier;
+    private final IPasswordReplacer passwordReplacer;
 
-    public PasswordChangeService(IUserRepository userRepository,
-                                 IPasswordHasher passwordHasher,
-                                 ILoginAttemptsRepository loginAttemptsRepository,
-                                 ISessionTokenRepository sessionTokenRepository,
-                                 Clock clock) {
-        this.userRepository = userRepository;
-        this.passwordHasher = passwordHasher;
-        this.loginAttemptsRepository = loginAttemptsRepository;
-        this.sessionTokenRepository = sessionTokenRepository;
-        this.clock = clock;
+    public PasswordChangeService(
+        ICurrentPasswordVerifier currentPasswordVerifier,
+        IPasswordReplacer passwordReplacer
+    ) {
+        this.currentPasswordVerifier = currentPasswordVerifier;
+        this.passwordReplacer = passwordReplacer;
     }
 
     @Override
     public void changePassword(UUID userId, String currentPassword, Password newPassword) {
-        Instant now = this.clock.instant();
-        User user = this.userRepository.findById(userId)
-            .filter(User::active)
-            .filter(candidate -> !this.loginAttemptsRepository.findByUserId(candidate.id()).isLocked(now))
-            .orElseThrow(InvalidCredentialsException::new);
-
-        if (!this.passwordHasher.matches(currentPassword, user.passwordHash())) {
-            this.loginAttemptsRepository.update(user.id(), attempts -> attempts.registerFailure(now));
-            LOGGER.warn("Failed password change of user {}", user.id());
-            throw new InvalidCredentialsException();
-        }
-
-        this.userRepository.save(user.withPasswordHash(this.passwordHasher.hash(newPassword.value())));
-        this.loginAttemptsRepository.update(user.id(), attempts -> LoginAttempts.none());
-        this.sessionTokenRepository.revokeAllByUserId(user.id(), now);
+        User user = this.currentPasswordVerifier.verify(userId, currentPassword);
+        this.passwordReplacer.replace(user, newPassword);
         LOGGER.info("User {} changed the password", user.id());
     }
 }
