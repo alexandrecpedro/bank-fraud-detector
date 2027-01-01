@@ -141,7 +141,7 @@ public class BankFraudDetectionControllerTest {
 
         mockMvc.perform(get(ANALYSES + "/99"))
             .andExpect(status().isNotFound())
-            .andExpect(jsonPath("$.detail").value("Analysis not found: 99"));
+            .andExpect(jsonPath("$.detail").value(EErrorMessage.ANALYSIS_NOT_FOUND.message(99L)));
     }
 
     @ParameterizedTest

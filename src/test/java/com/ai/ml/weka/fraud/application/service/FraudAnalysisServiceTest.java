@@ -3,6 +3,7 @@ package com.ai.ml.weka.fraud.application.service;
 import com.ai.ml.weka.fraud.application.port.out.IFraudAnalysisRepository;
 import com.ai.ml.weka.fraud.application.port.out.IFraudDetector;
 import com.ai.ml.weka.fraud.domain.exception.AnalysisNotFoundException;
+import com.ai.ml.weka.fraud.domain.exception.EErrorMessage;
 import com.ai.ml.weka.fraud.domain.exception.ModelNotReadyException;
 import com.ai.ml.weka.fraud.domain.model.Transaction;
 import com.ai.ml.weka.fraud.domain.model.analysis.*;
@@ -96,7 +97,7 @@ public class FraudAnalysisServiceTest {
 
         assertThatThrownBy(() -> this.fraudAnalysisService.findAnalysisById(99L))
             .isInstanceOf(AnalysisNotFoundException.class)
-            .hasMessage("Analysis not found: 99");
+            .hasMessage(EErrorMessage.ANALYSIS_NOT_FOUND.message(99L));
     }
 
     static Stream<Arguments> probabilitiesAndRuleResults() {
