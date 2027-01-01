@@ -10,23 +10,33 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 public class PasswordTest {
-    private static final String REJECTION = "Password must have at least 12 characters and at most 72 bytes!";
+    private static final String INVALID = "Invalid password!";
+    private static final String TOO_SHORT = "Password must have at least 8 characters!";
 
     @ParameterizedTest
-    @ValueSource(ints = {12, 72})
+    @ValueSource(ints = {8, 72})
     void acceptsTheLengthLimits(int length) {
         String value = "a".repeat(length);
 
         assertThat(new Password(value).value()).isEqualTo(value);
     }
 
+    @Test
+    void keepsTheValueExactlyAsTyped() {
+        assertThat(new Password("  Secret 1  ").value()).isEqualTo("  Secret 1  ");
+    }
+
     @ParameterizedTest
     @NullAndEmptySource
-    @ValueSource(strings = {"            ", "short-passw"})
-    void rejectsAMissingBlankOrShortPassword(String value) {
-        assertThatThrownBy(() -> new Password(value))
-            .isInstanceOf(InvalidRequestException.class)
-            .hasMessage(REJECTION);
+    @ValueSource(strings = {"        "})
+    void rejectsAMissingOrBlankPassword(String value) {
+        assertRejected(value, INVALID);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"a", "short-p"})
+    void tellsTheMinimumLengthOfAShortPassword(String value) {
+        assertRejected(value, TOO_SHORT);
     }
 
     @Test
@@ -34,13 +44,18 @@ public class PasswordTest {
         String twoBytes = "é";
 
         assertThat(new Password(twoBytes.repeat(36)).value()).hasSize(36);
-        assertThatThrownBy(() -> new Password(twoBytes.repeat(37)))
-            .isInstanceOf(InvalidRequestException.class)
-            .hasMessage(REJECTION);
+        assertRejected(twoBytes.repeat(37), INVALID);
+        assertRejected("a".repeat(73), INVALID);
     }
 
     @Test
     void neverExposesTheValueAsText() {
         assertThat(new Password("correct-horse-battery")).hasToString("Password[***]");
+    }
+
+    private static void assertRejected(String value, String message) {
+        assertThatThrownBy(() -> new Password(value))
+            .isInstanceOf(InvalidRequestException.class)
+            .hasMessage(message);
     }
 }
