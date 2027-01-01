@@ -33,7 +33,7 @@ public record User(
         Objects.requireNonNull(createdAt, "createdAt");
         name = name == null ? "" : name.strip();
         if (name.isEmpty() || name.length() > MAX_NAME_LENGTH) {
-            throw new InvalidRequestException("Invalid name");
+            throw new InvalidRequestException("Invalid name!");
         }
     }
 

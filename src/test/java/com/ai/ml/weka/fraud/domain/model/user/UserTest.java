@@ -27,7 +27,7 @@ public class UserTest {
     void rejectsAMissingName(String name) {
         assertThatThrownBy(() -> user(name, ERole.CLIENT, true))
             .isInstanceOf(InvalidRequestException.class)
-            .hasMessage("Invalid name");
+            .hasMessage("Invalid name!");
     }
 
     @Test
@@ -36,7 +36,7 @@ public class UserTest {
 
         assertThatThrownBy(() -> user(name, ERole.CLIENT, true))
             .isInstanceOf(InvalidRequestException.class)
-            .hasMessage("Invalid name");
+            .hasMessage("Invalid name!");
     }
 
     @Test
