@@ -4,6 +4,7 @@ package com.ai.ml.weka.fraud.domain.exception;
  * Standard error messages. They tell the caller as little as possible about the rules behind them.
  */
 public enum EErrorMessage {
+    ACCESS_DENIED("Access denied!"),
     ANALYSIS_NOT_FOUND("Analysis not found: %s!"),
     INVALID_AMOUNT_RANGE("Minimum amount cannot be greater than maximum amount!"),
     INVALID_CPF("Invalid CPF!"),

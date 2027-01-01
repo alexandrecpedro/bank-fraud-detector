@@ -1,5 +1,6 @@
 package com.ai.ml.weka.fraud.presentation.rest.security.handler;
 
+import com.ai.ml.weka.fraud.domain.exception.EErrorMessage;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.jspecify.annotations.NonNull;
@@ -27,6 +28,7 @@ public class ProblemDetailAccessDeniedHandler implements AccessDeniedHandler {
     public void handle(@NonNull HttpServletRequest request, @NonNull HttpServletResponse response,
                        @NonNull AccessDeniedException accessDeniedException) throws IOException {
         log.warn("Access denied: {} {}", request.getMethod(), request.getRequestURI());
-        this.problemDetailWriter.write(request, response, HttpStatus.FORBIDDEN, "Access denied!");
+        this.problemDetailWriter.write(request, response, HttpStatus.FORBIDDEN,
+            EErrorMessage.ACCESS_DENIED.message());
     }
 }
