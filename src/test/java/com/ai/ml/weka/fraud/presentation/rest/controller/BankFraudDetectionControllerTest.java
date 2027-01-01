@@ -16,7 +16,6 @@ import com.ai.ml.weka.fraud.presentation.rest.exception.ApiExceptionHandler;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.http.HttpStatus;
@@ -110,20 +109,23 @@ public class BankFraudDetectionControllerTest {
                                 {"amount": -1, "origin": "DOMESTIC"}
                                 """))
             .andExpect(status().isBadRequest())
-            .andExpect(jsonPath("$.detail").value("Invalid request!"))
+            .andExpect(jsonPath("$.detail").value(EErrorMessage.INVALID_REQUEST.message()))
             .andExpect(jsonPath("$.errorMessages").isNotEmpty());
     }
 
     @ParameterizedTest
-    @CsvSource(delimiter = '|', textBlock = """
-            size=101    | size: size must be at most 100
-            page=0      | page: page must be at least 1
-            origin=MARS | origin: invalid value
-            """)
+    @MethodSource("invalidSearchParameters")
     void rejectsInvalidSearchParameters(String parameter, String message) throws Exception {
         mockMvc.perform(get(ANALYSES + "?" + parameter))
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.errorMessages[0]").value(message));
+    }
+
+    private static Stream<Arguments> invalidSearchParameters() {
+        return Stream.of(
+            Arguments.of("size=101", "size: size must be at most 100"),
+            Arguments.of("page=0", "page: page must be at least 1"),
+            Arguments.of("origin=MARS", "origin: " + EErrorMessage.INVALID_VALUE.message()));
     }
 
     @Test
@@ -155,13 +157,13 @@ public class BankFraudDetectionControllerTest {
     private static Stream<Arguments> predictionFailures() {
         return Stream.of(
             Arguments.of(new ModelNotReadyException("Not trained!"),
-                HttpStatus.SERVICE_UNAVAILABLE, "The service is not ready! Try again later."),
+                HttpStatus.SERVICE_UNAVAILABLE, EErrorMessage.SERVICE_NOT_READY.message()),
             Arguments.of(new FraudDetectionException("Weka failed!", new Exception()),
-                HttpStatus.INTERNAL_SERVER_ERROR, "The transaction could not be analyzed!"),
+                HttpStatus.INTERNAL_SERVER_ERROR, EErrorMessage.TRANSACTION_ANALYSIS_FAILED.message()),
             Arguments.of(new IllegalStateException("Internal detail"),
-                HttpStatus.INTERNAL_SERVER_ERROR, "Unexpected error!"),
+                HttpStatus.INTERNAL_SERVER_ERROR, EErrorMessage.UNEXPECTED_ERROR.message()),
             Arguments.of(new IllegalArgumentException("Internal detail"),
-                HttpStatus.INTERNAL_SERVER_ERROR, "Unexpected error!"));
+                HttpStatus.INTERNAL_SERVER_ERROR, EErrorMessage.UNEXPECTED_ERROR.message()));
     }
 
     @ParameterizedTest

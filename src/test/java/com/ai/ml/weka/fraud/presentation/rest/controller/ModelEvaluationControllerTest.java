@@ -108,7 +108,7 @@ public class ModelEvaluationControllerTest {
     void rejectsAnInvalidPageWindow(String parameter, String value) throws Exception {
         this.mockMvc.perform(get(HISTORY_PATH).param(parameter, value))
             .andExpect(status().isBadRequest())
-            .andExpect(jsonPath(DETAIL).value("Invalid request!"));
+            .andExpect(jsonPath(DETAIL).value(EErrorMessage.INVALID_REQUEST.message()));
 
         verifyNoInteractions(this.modelEvaluationQuery);
     }

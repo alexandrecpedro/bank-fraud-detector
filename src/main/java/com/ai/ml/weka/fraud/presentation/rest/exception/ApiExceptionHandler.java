@@ -21,7 +21,7 @@ import java.util.List;
 
 @RestControllerAdvice
 public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
-    private static final Logger  log = LoggerFactory.getLogger(ApiExceptionHandler.class);
+    private static final Logger log = LoggerFactory.getLogger(ApiExceptionHandler.class);
 
     @Override
     protected @Nullable ResponseEntity<Object> handleMethodArgumentNotValid(
@@ -29,21 +29,23 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         @NonNull HttpStatusCode httpStatusCode, @NonNull WebRequest webRequest
     ) {
         List<String> errorMessages = ex.getBindingResult().getFieldErrors().stream()
-                .map(ApiExceptionHandler::toErrorMessage)
-                .toList();
-        log.warn("Invalid request: {}!", errorMessages);
+            .map(ApiExceptionHandler::toErrorMessage)
+            .toList();
+        log.warn("Request validation failed: {}", errorMessages);
 
         ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(
-                httpStatusCode, "Invalid request!"
+            httpStatusCode, EErrorMessage.INVALID_REQUEST.message()
         );
         problemDetail.setProperty("errorMessages", errorMessages);
         return handleExceptionInternal(ex, problemDetail, httpHeaders,
-                httpStatusCode, webRequest);
+            httpStatusCode, webRequest);
     }
 
     private static String toErrorMessage(FieldError fieldError) {
         // A binding failure carries Spring's internal conversion message
-        String message = fieldError.isBindingFailure() ? "invalid value" : fieldError.getDefaultMessage();
+        String message = fieldError.isBindingFailure()
+            ? EErrorMessage.INVALID_VALUE.message()
+            : fieldError.getDefaultMessage();
         return fieldError.getField() + ": " + message;
     }
 
@@ -62,8 +64,7 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(ModelNotReadyException.class)
     public ProblemDetail handleModelNotReady(ModelNotReadyException ex) {
         log.warn("Service not ready: {}", ex.getMessage());
-        return ProblemDetail.forStatusAndDetail(
-                HttpStatus.SERVICE_UNAVAILABLE, "The service is not ready! Try again later.");
+        return problem(HttpStatus.SERVICE_UNAVAILABLE, EErrorMessage.SERVICE_NOT_READY);
     }
 
     @ExceptionHandler(TrainingInProgressException.class)
@@ -75,37 +76,38 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler({DataAccessResourceFailureException.class, CannotCreateTransactionException.class})
     public ProblemDetail handleDatabaseUnavailable(RuntimeException ex) {
         log.error("Database unavailable!", ex);
-        return ProblemDetail.forStatusAndDetail(
-                HttpStatus.SERVICE_UNAVAILABLE, "The service is temporarily unavailable! Try again later.");
+        return problem(HttpStatus.SERVICE_UNAVAILABLE, EErrorMessage.SERVICE_UNAVAILABLE);
     }
 
     // A connection closed by the database surfaces as a generic JPA error
     @ExceptionHandler(JpaSystemException.class)
     public ProblemDetail handleJpaFailure(JpaSystemException ex) {
         return isConnectionLost(ex.getMostSpecificCause())
-                ? handleDatabaseUnavailable(ex)
-                : handleUnexpected(ex);
+            ? handleDatabaseUnavailable(ex)
+            : handleUnexpected(ex);
     }
 
     private static boolean isConnectionLost(Throwable cause) {
         // SQLState classes: 08 = connection exception, 57P = server shutdown
         return cause instanceof SQLException sqlException
-                && sqlException.getSQLState() != null
-                && (sqlException.getSQLState().startsWith("08")
-                || sqlException.getSQLState().startsWith("57P"));
+            && sqlException.getSQLState() != null
+            && (sqlException.getSQLState().startsWith("08")
+            || sqlException.getSQLState().startsWith("57P"));
     }
 
     @ExceptionHandler(FraudDetectionException.class)
     public ProblemDetail handleFraudDetection(FraudDetectionException ex) {
         log.error("Fraud detection failed!", ex);
-        return ProblemDetail.forStatusAndDetail(
-                HttpStatus.INTERNAL_SERVER_ERROR, "The transaction could not be analyzed!");
+        return problem(HttpStatus.INTERNAL_SERVER_ERROR, EErrorMessage.TRANSACTION_ANALYSIS_FAILED);
     }
 
     @ExceptionHandler(Exception.class)
     public ProblemDetail handleUnexpected(Exception ex) {
         log.error("Unexpected error!", ex);
-        return ProblemDetail.forStatusAndDetail(
-                HttpStatus.INTERNAL_SERVER_ERROR, "Unexpected error!");
+        return problem(HttpStatus.INTERNAL_SERVER_ERROR, EErrorMessage.UNEXPECTED_ERROR);
+    }
+
+    private static ProblemDetail problem(HttpStatus status, EErrorMessage errorMessage) {
+        return ProblemDetail.forStatusAndDetail(status, errorMessage.message());
     }
 }
