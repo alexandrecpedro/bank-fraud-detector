@@ -1,6 +1,7 @@
 package com.ai.ml.weka.fraud.presentation.rest.controller;
 
 import com.ai.ml.weka.fraud.application.port.in.IFraudReportQuery;
+import com.ai.ml.weka.fraud.domain.exception.EErrorMessage;
 import com.ai.ml.weka.fraud.domain.exception.ModelEvaluationNotFoundException;
 import com.ai.ml.weka.fraud.presentation.rest.exception.ApiExceptionHandler;
 import org.junit.jupiter.api.Test;
@@ -48,6 +49,6 @@ public class FraudReportControllerTest {
         this.mockMvc.perform(get(PATH).header(HttpHeaders.ACCEPT, accept))
             .andExpect(status().isNotFound())
             .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
-            .andExpect(jsonPath("$.detail").value("No model evaluation has been saved yet!"));
+            .andExpect(jsonPath("$.detail").value(EErrorMessage.NO_MODEL_EVALUATION.message()));
     }
 }
