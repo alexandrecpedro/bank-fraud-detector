@@ -1,5 +1,6 @@
 package com.ai.ml.weka.fraud.domain.model.user;
 
+import com.ai.ml.weka.fraud.domain.exception.EErrorMessage;
 import com.ai.ml.weka.fraud.domain.exception.InvalidRequestException;
 
 /**
@@ -11,7 +12,7 @@ public record Credentials(String login, String password) {
 
     public Credentials {
         if (login == null || login.isBlank() || password == null || password.isBlank()) {
-            throw new InvalidRequestException("Login and password are required!");
+            throw new InvalidRequestException(EErrorMessage.INVALID_CREDENTIALS.message());
         }
     }
 

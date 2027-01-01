@@ -1,5 +1,6 @@
 package com.ai.ml.weka.fraud.domain.model.user;
 
+import com.ai.ml.weka.fraud.domain.exception.EErrorMessage;
 import com.ai.ml.weka.fraud.domain.exception.InvalidRequestException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -27,6 +28,6 @@ public class CredentialsTest {
     private static void assertRejected(String login, String password) {
         assertThatThrownBy(() -> new Credentials(login, password))
             .isInstanceOf(InvalidRequestException.class)
-            .hasMessage("Login and password are required!");
+            .hasMessage(EErrorMessage.INVALID_CREDENTIALS.message());
     }
 }
