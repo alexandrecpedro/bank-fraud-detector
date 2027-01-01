@@ -1,5 +1,6 @@
 package com.ai.ml.weka.fraud.domain.model.user;
 
+import com.ai.ml.weka.fraud.domain.exception.EErrorMessage;
 import com.ai.ml.weka.fraud.domain.exception.InvalidRequestException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -29,7 +30,7 @@ public class CpfTest {
     void rejectsAnInvalidNumber(String input) {
         assertThatThrownBy(() -> new Cpf(input))
             .isInstanceOf(InvalidRequestException.class)
-            .hasMessage("Invalid CPF!");
+            .hasMessage(EErrorMessage.INVALID_CPF.message());
     }
 
     @Test
