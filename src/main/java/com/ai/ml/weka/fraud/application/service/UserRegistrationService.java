@@ -1,11 +1,13 @@
 package com.ai.ml.weka.fraud.application.service;
 
+import com.ai.ml.weka.fraud.application.port.in.IInitialAdminRegistration;
 import com.ai.ml.weka.fraud.application.port.in.IUserRegistration;
 import com.ai.ml.weka.fraud.application.port.out.IPasswordHasher;
 import com.ai.ml.weka.fraud.application.port.out.IPiiHasher;
 import com.ai.ml.weka.fraud.application.port.out.IUserRepository;
 import com.ai.ml.weka.fraud.domain.exception.DuplicateUserException;
 import com.ai.ml.weka.fraud.domain.exception.RoleNotAllowedException;
+import com.ai.ml.weka.fraud.domain.model.user.ERole;
 import com.ai.ml.weka.fraud.domain.model.user.User;
 import com.ai.ml.weka.fraud.domain.model.user.NewUser;
 import com.ai.ml.weka.fraud.domain.model.user.RegisteredUser;
@@ -18,7 +20,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 @Service
-public class UserRegistrationService implements IUserRegistration {
+public class UserRegistrationService implements IUserRegistration, IInitialAdminRegistration {
     private static final Logger LOGGER = LoggerFactory.getLogger(UserRegistrationService.class);
 
     private final IUserRepository userRepository;
@@ -42,6 +44,27 @@ public class UserRegistrationService implements IUserRegistration {
             .filter(user -> user.canCreate(newUser.role()))
             .orElseThrow(RoleNotAllowedException::new);
 
+        User user = create(newUser, requester.id());
+
+        LOGGER.info("User {} registered with role {} by {}", user.id(), user.role(), requester.id());
+        return RegisteredUser.from(user);
+    }
+
+    @Override
+    public void registerInitialAdmin(NewUser newUser) {
+        if (newUser.role() != ERole.ADMIN) {
+            throw new RoleNotAllowedException();
+        }
+        if (this.userRepository.existsActiveByRole(ERole.ADMIN)) {
+            return;
+        }
+
+        User admin = create(newUser, null);
+
+        LOGGER.info("Initial administrator {} registered", admin.id());
+    }
+
+    private User create(NewUser newUser, UUID createdBy) {
         String username = newUser.username().value();
         String emailHash = Optional.ofNullable(newUser.email())
             .map(email -> this.piiHasher.hash(email))
@@ -51,7 +74,7 @@ public class UserRegistrationService implements IUserRegistration {
             .orElse(null);
         rejectDuplicate(username, emailHash, mobileHash);
 
-        User user = this.userRepository.save(new User(
+        return this.userRepository.save(new User(
             UUID.randomUUID(),
             newUser.name().value(),
             username,
@@ -60,11 +83,8 @@ public class UserRegistrationService implements IUserRegistration {
             this.passwordHasher.hash(newUser.password().value()),
             newUser.role(),
             true,
-            requester.id(),
+            createdBy,
             this.clock.instant()));
-
-        LOGGER.info("User {} registered with role {} by {}", user.id(), user.role(), requester.id());
-        return RegisteredUser.from(user);
     }
 
     private void rejectDuplicate(String username, String emailHash, String mobileHash) {

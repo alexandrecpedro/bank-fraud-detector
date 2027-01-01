@@ -138,6 +138,45 @@ public class UserRegistrationServiceTest {
         assertRejectedAsDuplicate();
     }
 
+    @Test
+    void registersTheInitialAdminWithoutARequester() {
+        hashesTheContacts();
+        savesTheUser();
+
+        this.userRegistrationService.registerInitialAdmin(newUser(ERole.ADMIN));
+
+        assertThat(savedUser())
+            .extracting(User::username, User::passwordHash, User::role, User::active, User::createdBy)
+            .containsExactly(USERNAME.value(), "password-hash", ERole.ADMIN, true, null);
+    }
+
+    @Test
+    void keepsTheExistingAdministrator() {
+        when(this.userRepository.existsActiveByRole(ERole.ADMIN)).thenReturn(true);
+
+        this.userRegistrationService.registerInitialAdmin(newUser(ERole.ADMIN));
+
+        verify(this.userRepository, never()).save(any());
+        verifyNoInteractions(this.passwordHasher, this.piiHasher);
+    }
+
+    @Test
+    void rejectsAnInitialUserThatIsNotAnAdministrator() {
+        assertThatThrownBy(() -> this.userRegistrationService.registerInitialAdmin(newUser(ERole.CLIENT)))
+            .isInstanceOf(RoleNotAllowedException.class);
+        verifyNoInteractions(this.userRepository, this.passwordHasher, this.piiHasher);
+    }
+
+    @Test
+    void rejectsAnInitialAdminWhoseUsernameIsAlreadyRegistered() {
+        hashesTheContacts();
+        when(this.userRepository.findByUsername(USERNAME.value())).thenReturn(Optional.of(user(ERole.CLIENT)));
+
+        assertThatThrownBy(() -> this.userRegistrationService.registerInitialAdmin(newUser(ERole.ADMIN)))
+            .isInstanceOf(DuplicateUserException.class);
+        verify(this.userRepository, never()).save(any());
+    }
+
     private void assertRejectedAsDuplicate() {
         assertThatThrownBy(() -> this.userRegistrationService.register(REQUESTER_ID, newUser(ERole.CLIENT)))
             .isInstanceOf(DuplicateUserException.class);
