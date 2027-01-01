@@ -15,7 +15,7 @@ public record Cpf(String value) {
     /** Eleven digits that are not all the same one. */
     private static final Pattern FORMAT = Pattern.compile("(?!(\\d)\\1{10})\\d{11}");
     private static final UnaryOperator<String> REMOVE_PUNCTUATION =
-        text -> PUNCTUATION.matcher(text).replaceAll("");
+        text -> PUNCTUATION.matcher(text.strip()).replaceAll("");
     private static final TextRule RULE =
         new TextRule(FORMAT, LENGTH, "Invalid CPF!", REMOVE_PUNCTUATION, Cpf::hasValidCheckDigits);
 
