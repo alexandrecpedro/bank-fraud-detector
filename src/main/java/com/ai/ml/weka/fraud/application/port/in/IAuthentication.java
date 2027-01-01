@@ -11,19 +11,19 @@ public interface IAuthentication {
     /**
      * Opens a session for a user who proves who they are.
      *
-     * @param credentials email or CPF, and password
+     * @param credentials username and password
      * @return the tokens of the new session
      * @throws InvalidCredentialsException if the authentication fails, whatever the reason
      */
     IssuedTokens login(Credentials credentials);
 
     /**
-     * Exchanges a refresh token for new tokens of the same session. Each refresh token
-     * works only once: presenting a used one again ends the session.
+     * Issues a new access token for the session of a refresh token. The refresh token
+     * stays the same until it expires or the user logs out.
      *
-     * @param refreshToken the raw token received at login or at the last refresh
-     * @return the new tokens
-     * @throws InvalidCredentialsException if the token is unknown, expired, used or revoked,
+     * @param refreshToken the raw token received at login
+     * @return the new access token along with the same refresh token
+     * @throws InvalidCredentialsException if the token is unknown, expired or revoked,
      *                                     or if the user is no longer active
      */
     IssuedTokens refresh(String refreshToken);

@@ -6,7 +6,8 @@ import com.ai.ml.weka.fraud.domain.exception.InvalidRequestException;
 /**
  * What a user presents to log in.
  *
- * @param login email or CPF
+ * @param login    username
+ * @param password raw password, never stored
  */
 public record Credentials(String login, String password) {
 
