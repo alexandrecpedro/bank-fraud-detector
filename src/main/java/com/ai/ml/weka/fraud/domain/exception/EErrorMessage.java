@@ -11,6 +11,7 @@ public enum EErrorMessage {
     INVALID_PASSWORD("Invalid password!"),
     INVALID_USERNAME("Invalid username!"),
     MODEL_EVALUATION_NOT_FOUND("Model evaluation not found: %s!"),
+    NO_MODEL_EVALUATED("The model could not be evaluated!"),
     NO_MODEL_EVALUATION("No model evaluation has been saved yet!"),
     OPERATION_NOT_ALLOWED("Operation not allowed!"),
     SHORT_PASSWORD("Password must have at least %d characters!"),

@@ -2,6 +2,7 @@ package com.ai.ml.weka.fraud.application.service;
 
 import com.ai.ml.weka.fraud.application.port.out.IModelEvaluationRepository;
 import com.ai.ml.weka.fraud.application.port.out.IModelEvaluator;
+import com.ai.ml.weka.fraud.domain.exception.EErrorMessage;
 import com.ai.ml.weka.fraud.domain.exception.FraudDetectionException;
 import com.ai.ml.weka.fraud.domain.exception.ModelEvaluationNotFoundException;
 import com.ai.ml.weka.fraud.domain.model.paging.PageWindow;
@@ -49,7 +50,7 @@ public class ModelEvaluationServiceTest {
     @Test
     void savesNothingWhenTheEvaluationFails() {
         FraudDetectionException failure =
-            new FraudDetectionException("The model could not be evaluated!", new IllegalStateException());
+            new FraudDetectionException(EErrorMessage.NO_MODEL_EVALUATED.message(), new IllegalStateException());
         when(this.modelEvaluator.evaluate()).thenThrow(failure);
 
         assertThatThrownBy(this.modelEvaluationService::evaluateAndSave).isSameAs(failure);
@@ -70,7 +71,7 @@ public class ModelEvaluationServiceTest {
 
         assertThatThrownBy(this.modelEvaluationService::findLatest)
             .isInstanceOf(ModelEvaluationNotFoundException.class)
-            .hasMessage("No model evaluation has been saved yet!");
+            .hasMessage(EErrorMessage.NO_MODEL_EVALUATION.message());
         verifyNoInteractions(this.modelEvaluator);
     }
 
@@ -88,7 +89,7 @@ public class ModelEvaluationServiceTest {
 
         assertThatThrownBy(() -> this.modelEvaluationService.findById(ID))
             .isInstanceOf(ModelEvaluationNotFoundException.class)
-            .hasMessage("Model evaluation not found: " + ID);
+            .hasMessage(EErrorMessage.MODEL_EVALUATION_NOT_FOUND.message(ID));
         verifyNoInteractions(this.modelEvaluator);
     }
 

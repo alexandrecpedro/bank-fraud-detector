@@ -1,6 +1,7 @@
 package com.ai.ml.weka.fraud.presentation.rest.controller;
 
 import com.ai.ml.weka.fraud.application.port.in.IModelEvaluationQuery;
+import com.ai.ml.weka.fraud.domain.exception.EErrorMessage;
 import com.ai.ml.weka.fraud.domain.exception.ModelEvaluationNotFoundException;
 import com.ai.ml.weka.fraud.domain.model.paging.PageWindow;
 import com.ai.ml.weka.fraud.domain.model.paging.PagedResult;
@@ -67,7 +68,7 @@ public class ModelEvaluationControllerTest {
 
         this.mockMvc.perform(get(LATEST_PATH))
             .andExpect(status().isNotFound())
-            .andExpect(jsonPath(DETAIL).value("No model evaluation has been saved yet!"));
+            .andExpect(jsonPath(DETAIL).value(EErrorMessage.NO_MODEL_EVALUATION.message()));
     }
 
     @Test
@@ -128,7 +129,7 @@ public class ModelEvaluationControllerTest {
 
         this.mockMvc.perform(get(BY_ID_PATH, ID))
             .andExpect(status().isNotFound())
-            .andExpect(jsonPath(DETAIL).value("Model evaluation not found: " + ID));
+            .andExpect(jsonPath(DETAIL).value(EErrorMessage.MODEL_EVALUATION_NOT_FOUND.message(ID)));
     }
 
     @Test
