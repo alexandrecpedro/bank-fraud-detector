@@ -1,5 +1,6 @@
 package com.ai.ml.weka.fraud.domain.model.user;
 
+import com.ai.ml.weka.fraud.domain.exception.EErrorMessage;
 import com.ai.ml.weka.fraud.domain.exception.InvalidRequestException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -10,11 +11,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 public class PasswordTest {
-    private static final String INVALID = "Invalid password!";
-    private static final String TOO_SHORT = "Password must have at least 8 characters!";
+    private static final int MIN_LENGTH = 8;
+    private static final String INVALID = EErrorMessage.INVALID_PASSWORD.message();
+    private static final String TOO_SHORT = EErrorMessage.SHORT_PASSWORD.message(MIN_LENGTH);
 
     @ParameterizedTest
-    @ValueSource(ints = {8, 72})
+    @ValueSource(ints = {MIN_LENGTH, 72})
     void acceptsTheLengthLimits(int length) {
         String value = "a".repeat(length);
 
