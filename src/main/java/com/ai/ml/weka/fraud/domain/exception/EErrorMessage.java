@@ -6,6 +6,7 @@ package com.ai.ml.weka.fraud.domain.exception;
 public enum EErrorMessage {
     ACCESS_DENIED("Access denied!"),
     ANALYSIS_NOT_FOUND("Analysis not found: %s!"),
+    EMAIL_NOT_CHANGED("Email could not be changed!"),
     INVALID_AMOUNT_RANGE("Minimum amount cannot be greater than maximum amount!"),
     INVALID_CREDENTIALS("Invalid credentials!"),
     INVALID_DATE_RANGE("Start date cannot be after end date!"),

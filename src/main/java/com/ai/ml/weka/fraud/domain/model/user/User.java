@@ -48,6 +48,11 @@ public record User(
             id, name, username, emailHash, mobileHash, newPasswordHash, role, active, createdBy, createdAt);
     }
 
+    public User withEmailHash(String newEmailHash) {
+        return new User(
+            id, name, username, newEmailHash, mobileHash, passwordHash, role, active, createdBy, createdAt);
+    }
+
     @Override
     public String toString() {
         return "User[id=%s, role=%s, active=%s]".formatted(id, role, active);

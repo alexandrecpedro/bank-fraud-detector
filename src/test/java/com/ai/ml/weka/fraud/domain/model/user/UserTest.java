@@ -100,6 +100,26 @@ public class UserTest {
     }
 
     @Test
+    void changesOnlyTheEmailHash() {
+        User original = user("Ana", ERole.CLIENT, true);
+
+        User changed = original.withEmailHash("new-email-hash");
+
+        assertThat(changed.emailHash()).isEqualTo("new-email-hash");
+        assertThat(changed).usingRecursiveComparison()
+            .ignoringFields("emailHash")
+            .isEqualTo(original);
+    }
+
+    @Test
+    void addsAnEmailToAMobileOnlyUser() {
+        User changed = userWithContacts(null, "mobile-hash").withEmailHash("new-email-hash");
+
+        assertThat(changed.emailHash()).isEqualTo("new-email-hash");
+        assertThat(changed.mobileHash()).isEqualTo("mobile-hash");
+    }
+
+    @Test
     void neverExposesHashesOrTheNameAsText() {
         assertThat(user("Ana", ERole.CLIENT, true))
             .hasToString("User[id=" + ID + ", role=CLIENT, active=true]");
