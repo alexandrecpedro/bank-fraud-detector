@@ -1,5 +1,6 @@
 package com.ai.ml.weka.fraud.domain.model.user;
 
+import com.ai.ml.weka.fraud.domain.exception.EErrorMessage;
 import com.ai.ml.weka.fraud.domain.exception.InvalidRequestException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -36,6 +37,6 @@ public class UsernameTest {
     void rejectsAnInvalidUsername(String input) {
         assertThatThrownBy(() -> new Username(input))
             .isInstanceOf(InvalidRequestException.class)
-            .hasMessageStartingWith("Username must have");
+            .hasMessage(EErrorMessage.INVALID_USERNAME.message());
     }
 }
