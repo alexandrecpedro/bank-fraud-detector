@@ -2,6 +2,7 @@ package com.ai.ml.weka.fraud.infrastructure.weka;
 
 import com.ai.ml.weka.fraud.application.port.out.IModelEvaluator;
 import com.ai.ml.weka.fraud.application.port.out.ITrainingDataProvider;
+import com.ai.ml.weka.fraud.domain.exception.EErrorMessage;
 import com.ai.ml.weka.fraud.domain.exception.FraudDetectionException;
 import com.ai.ml.weka.fraud.domain.model.training.ModelEvaluation;
 
@@ -68,7 +69,7 @@ public class WekaModelEvaluator implements IModelEvaluator {
                 (int) evaluation.numTrueNegatives(fraudClass),
                 (int) evaluation.numFalseNegatives(fraudClass));
         } catch (Exception ex) {
-            throw new FraudDetectionException("The model could not be evaluated!", ex);
+            throw new FraudDetectionException(EErrorMessage.MODEL_EVALUATION_FAILED.message(), ex);
         }
     }
 

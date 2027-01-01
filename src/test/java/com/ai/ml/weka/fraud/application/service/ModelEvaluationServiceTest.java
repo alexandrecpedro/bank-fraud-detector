@@ -50,7 +50,7 @@ public class ModelEvaluationServiceTest {
     @Test
     void savesNothingWhenTheEvaluationFails() {
         FraudDetectionException failure =
-            new FraudDetectionException(EErrorMessage.NO_MODEL_EVALUATED.message(), new IllegalStateException());
+            new FraudDetectionException(EErrorMessage.MODEL_EVALUATION_FAILED.message(), new IllegalStateException());
         when(this.modelEvaluator.evaluate()).thenThrow(failure);
 
         assertThatThrownBy(this.modelEvaluationService::evaluateAndSave).isSameAs(failure);
