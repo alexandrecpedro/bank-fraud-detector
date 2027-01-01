@@ -1,6 +1,6 @@
 # Suggested improvements
 
-Assessment from 2026-12-24, updated on 2026-12-29.
+Assessment from 2026-12-24, updated on 2027-01-01.
 
 **Summary:** as Java engineering, this is a solid base for a study project. As data science, not yet: the pipeline works, but the metrics and predictions have no statistical value.
 
@@ -41,7 +41,7 @@ When changing the data, update `transactions.arff` and `transactions.csv` togeth
 - [x] **Authentication:** API keys in `X-API-Key`, configured only as SHA-256 hashes and compared in constant time; unlisted routes are denied.
 - [x] **Authorization:** `CLIENT` can only classify; history, training, evaluation, report and metrics need `ADMIN`.
 - [x] Test the authentication filter, the 401/403 handlers and the access rules end to end.
-- [ ] Rate limiting, to slow down abuse of the API.
+- [ ] Request limits per endpoint, against abuse and denial of service: see [Rate limiting and DoS protection](#rate-limiting-and-dos-protection-not-started).
 - [x] In production, disable Swagger and `/v3/api-docs`.
 
 ## 4. Engineering
@@ -64,19 +64,65 @@ When changing the data, update `transactions.arff` and `transactions.csv` togeth
   - Already authorized, once the tested code is committed: temporary files and copies created by the tests.
 - [ ] Consider a hook after commits to trigger it. Commits are made in IntelliJ, which Claude Code hooks do not see: it would need a Git `post-commit` hook, and that one should only report candidates.
 
+## Rate limiting and DoS protection (not started)
+
+Noted on 2027-01-01. Nothing limits the request rate today. Do it together with the authentication endpoints, and before exposing the API publicly.
+
+**Scope:** limits in the application slow down abuse, brute force and expensive calls. They do not stop a volumetric DDoS, which has to be filtered before it reaches the application (CDN, WAF or reverse proxy with connection limits).
+
+### Limits per endpoint
+
+Starting values, to be tuned with real traffic and configured in properties. Endpoints marked "planned" do not exist yet.
+
+| Endpoint | Main risk | Key | Starting limit |
+|---|---|---|---|
+| Login (planned) | password guessing; Argon2id cost | IP; username | 10/min; 5/min |
+| Password reset request (planned) | email bombing | IP; email | 5/h; 3/h |
+| Password reset confirmation (planned) | code guessing | IP; email | 10/h; 5/h |
+| Refresh and logout (planned) | token guessing, flooding | IP | 30/min |
+| User registration (planned) | mass account creation | user | 10/h |
+| Password change, password assignment, email change (planned) | Argon2id cost, takeover | user | 5/h |
+| `POST /api/v1/fraud/predictions` | flooding; every call writes a history row | user | 60/min |
+| Model training `POST` | CPU (one training at a time already) | user | 2/h |
+| `GET /api/v1/fraud/report` | CPU and memory to build the PDF | user | 5/min |
+| History, evaluations, training status (`GET`) | database load (page size is capped at 100) | user | 60/min |
+| `/actuator/health` | flooding | IP | 60/min |
+| Any other request, including rejected ones | flooding, API key or token guessing | IP | 120/min |
+
+### Points to settle in the design
+
+- Answer `429` with `Retry-After` and a generic message from `EErrorMessage`, without saying which limit or key was hit.
+- The limit must not reveal whether an account exists: count unknown usernames and emails like existing ones. For the reset request, keep the usual answer and just do not send the email.
+- Check the limit before hashing the password, and cap the number of Argon2id hashes running at once: each one uses 19 MiB, and Tomcat accepts 200 concurrent requests by default.
+- The account lock (5 failures, 15 minutes) lets anyone who knows a username lock its owner out. The IP limit reduces this but does not remove it (many IPs). It also does not see one password tried on many usernames: the IP limit covers that.
+- Client IP: trust `X-Forwarded-For` only from a known proxy, otherwise the caller chooses the key. Users behind the same NAT share an IP limit.
+- The limiter must not become a memory problem: bounded number of keys, with expiry. In memory is enough for one instance; several instances need a shared store.
+- Request size and time: JSON bodies have no size limit by default, so set one; review connection, thread and database pool limits and timeouts.
+
+### To do
+
+- [ ] Output port for the limiter and an in-memory adapter (evaluate Bucket4j, checking compatibility with the Spring Boot version).
+- [ ] Filter in `presentation.rest.security`: IP limit before authentication, user limit after it; policies in a map per route, without chains of `if`.
+- [ ] Limits in configuration properties, validated at startup.
+- [ ] Concurrency cap for password hashing.
+- [ ] Maximum request body size.
+- [ ] Metric and log of rejected requests, without personal data.
+- [ ] Tests: limit reached, window renewed, keys independent, same answer for existing and unknown accounts.
+- [ ] Production: reverse proxy or WAF with its own limits, and `server.forward-headers-strategy` set for it.
+
 ## User authentication (in progress)
 
-Replaces the API keys with registered users. Updated on 2026-12-31. Until it is finished, the application still authenticates with `X-API-Key`.
+Replaces the API keys with registered users. Updated on 2027-01-01. Until it is finished, the application still authenticates with `X-API-Key`.
 
 ### Decisions
 
 - An administrator registers administrators and clients; a client registers only clients; an initial administrator is seeded.
 - The initial administrator is created through the same registration flow, with name, username, password and email from environment variables (`.env`), only when no active administrator exists; password and email can be changed afterwards.
-- The reset code is sent only by email. An account with only a CPF cannot recover by itself: an administrator sets a new password.
+- The reset code is sent only by email. An account with only a mobile number cannot recover by itself: an administrator sets a new password.
 - A user may change their email, provided no other user has it.
-- Login with username and password. A user has a name, a unique username (always lower case), a password and at least one of email or CPF. Passwords are hashed with Argon2id (Bouncy Castle, `m=19456, t=2, p=1`) and never returned.
-- Email and CPF are stored only as HMAC-SHA256 hashes; refresh tokens and reset codes, only as hashes.
-- Access token: JWT (HS256, 15 minutes, claims `sub`, `sid`, `role`, `iat`, `exp`, no personal data). Refresh token: opaque, rotated, 7 days. Each request checks that the session is still active.
+- Login with username and password. A user has a name, a unique username (always lower case), a password and at least one of email or mobile. Passwords are hashed with Argon2id (Bouncy Castle, `m=19456, t=2, p=1`) and never returned.
+- Email and mobile are stored only as HMAC-SHA256 hashes; refresh tokens and reset codes, only as hashes.
+- Access token: JWT (HS256, 15 minutes, claims `sub`, `sid`, `role`, `iat`, `exp`, no personal data). Refresh token: opaque, not rotated, 4 hours from login or until logout; the access token never outlives it, and expired tokens are never issued or accepted. Each request checks that the session is still active.
 - Secrets are generated by the application and kept in `secrets/`, not in environment variables.
 - The password reset code is sent by SMTP, to Mailpit in Docker Compose.
 
@@ -96,8 +142,8 @@ Replaces the API keys with registered users. Updated on 2026-12-31. Until it is 
 - [x] SMTP adapter (asynchronous, never throws, so it does not reveal whether an email exists), `spring-boot-starter-mail` and Mailpit in Docker Compose.
 - [ ] JWT issuing and authentication (`spring-boot-starter-oauth2-resource-server`); move `ERole.authority()` out of the domain.
 - [x] Rename `ApiUser` to `User` (table `users`, migration `V8`).
-- [ ] Username: value object, migration `V9` (add `username`, make `email_hash` optional, require email or CPF), login by username.
-- [ ] Initial administrator seed: use case in the registration service and runner.
+- [x] Username and mobile: value objects, migrations, login by username, email or mobile required.
+- [x] Initial administrator seed: use case in the registration service and runner.
 - [ ] Administrator sets a new password for a user without email.
 - [ ] Email change use case, rejecting an email already used by another user.
 - [ ] Endpoints and permissions, with handlers for 401, 403 and 409.
