@@ -1,5 +1,6 @@
 package com.ai.ml.weka.fraud.domain.model.user;
 
+import com.ai.ml.weka.fraud.domain.exception.EErrorMessage;
 import com.ai.ml.weka.fraud.domain.exception.InvalidRequestException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -28,7 +29,7 @@ public class PersonNameTest {
     void rejectsAMissingName(String input) {
         assertThatThrownBy(() -> new PersonName(input))
             .isInstanceOf(InvalidRequestException.class)
-            .hasMessage("Invalid name!");
+            .hasMessage(EErrorMessage.INVALID_NAME.message());
     }
 
     @Test
@@ -37,6 +38,6 @@ public class PersonNameTest {
 
         assertThatThrownBy(() -> new PersonName(name))
             .isInstanceOf(InvalidRequestException.class)
-            .hasMessage("Invalid name!");
+            .hasMessage(EErrorMessage.INVALID_NAME.message());
     }
 }
