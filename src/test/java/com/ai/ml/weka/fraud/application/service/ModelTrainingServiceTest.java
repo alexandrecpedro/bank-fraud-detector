@@ -72,7 +72,7 @@ public class ModelTrainingServiceTest {
 
     @Test
     void allowsANewTrainingAfterAFailure() {
-        doThrow(new FraudDetectionException("The model could not be trained!", new IllegalStateException()))
+        doThrow(new FraudDetectionException(EErrorMessage.MODEL_TRAINING_FAILED.message(), new IllegalStateException()))
             .doNothing()
             .when(this.fraudDetector).train();
 

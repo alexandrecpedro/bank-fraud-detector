@@ -12,10 +12,13 @@ public enum EErrorMessage {
     INVALID_USERNAME("Invalid username!"),
     MODEL_EVALUATION_FAILED("The model could not be evaluated!"),
     MODEL_EVALUATION_NOT_FOUND("Model evaluation not found: %s!"),
+    MODEL_NOT_READY("The model should be trained before detecting fraud!"),
+    MODEL_TRAINING_FAILED("The model could not be trained!"),
     NO_MODEL_EVALUATION("No model evaluation has been saved yet!"),
     OPERATION_NOT_ALLOWED("Operation not allowed!"),
     SHORT_PASSWORD("Password must have at least %d characters!"),
     TRAINING_IN_PROGRESS("A model training is already in progress!"),
+    TRANSACTION_CLASSIFICATION_FAILED("The transaction could not be classified!"),
     USER_NOT_REGISTERED("User could not be registered!");
 
     private final String template;

@@ -2,6 +2,7 @@ package com.ai.ml.weka.fraud.infrastructure.weka;
 
 import com.ai.ml.weka.fraud.application.port.out.IFraudDetector;
 import com.ai.ml.weka.fraud.application.port.out.ITrainingDataProvider;
+import com.ai.ml.weka.fraud.domain.exception.EErrorMessage;
 import com.ai.ml.weka.fraud.domain.exception.FraudDetectionException;
 import com.ai.ml.weka.fraud.domain.exception.ModelNotReadyException;
 import com.ai.ml.weka.fraud.domain.model.Transaction;
@@ -31,13 +32,13 @@ public class WekaFraudDetector implements IFraudDetector {
         try {
             Classifier candidateClassifier = AbstractClassifier.makeCopy(classifierTemplate);
             candidateClassifier.buildClassifier(
-                    this.wekaTransactionMapper.toDataset(
-                            this.trainingDataProvider.getExamples()
-                    )
+                this.wekaTransactionMapper.toDataset(
+                    this.trainingDataProvider.getExamples()
+                )
             );
             this.classifierModel = candidateClassifier;
         } catch (Exception ex) {
-            throw new FraudDetectionException("The model could not be trained!", ex);
+            throw new FraudDetectionException(EErrorMessage.MODEL_TRAINING_FAILED.message(), ex);
         }
     }
 
@@ -57,12 +58,12 @@ public class WekaFraudDetector implements IFraudDetector {
 
             return distribution[this.wekaTransactionMapper.fraudClassIndex()];
         } catch (Exception ex) {
-            throw new FraudDetectionException("The transaction could not be classified!", ex);
+            throw new FraudDetectionException(EErrorMessage.TRANSACTION_CLASSIFICATION_FAILED.message(), ex);
         }
     }
 
     private Classifier currentClassifier() {
         return Optional.ofNullable(this.classifierModel)
-            .orElseThrow(() -> new ModelNotReadyException("The model should be trained before detecting fraud!"));
+            .orElseThrow(() -> new ModelNotReadyException(EErrorMessage.MODEL_NOT_READY.message()));
     }
 }
