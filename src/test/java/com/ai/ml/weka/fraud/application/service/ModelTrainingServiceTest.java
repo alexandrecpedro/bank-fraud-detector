@@ -2,6 +2,7 @@ package com.ai.ml.weka.fraud.application.service;
 
 import com.ai.ml.weka.fraud.application.port.out.IFraudDetector;
 import com.ai.ml.weka.fraud.application.port.in.IModelEvaluationRecorder;
+import com.ai.ml.weka.fraud.domain.exception.EErrorMessage;
 import com.ai.ml.weka.fraud.domain.exception.FraudDetectionException;
 import com.ai.ml.weka.fraud.domain.exception.TrainingInProgressException;
 import com.ai.ml.weka.fraud.domain.model.training.ETrainingStatus;
@@ -51,7 +52,7 @@ public class ModelTrainingServiceTest {
 
     @Test
     void staysReadyWhenTheEvaluationFails() {
-        doThrow(new FraudDetectionException("The model could not be evaluated!", new IllegalStateException()))
+        doThrow(new FraudDetectionException(EErrorMessage.MODEL_EVALUATION_FAILED.message(), new IllegalStateException()))
             .when(this.modelEvaluationRecorder).evaluateAndSave();
 
         this.modelTrainingService.startTraining();
