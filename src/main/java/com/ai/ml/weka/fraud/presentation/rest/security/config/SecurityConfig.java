@@ -6,6 +6,7 @@ import com.ai.ml.weka.fraud.domain.model.user.ERole;
 import com.ai.ml.weka.fraud.presentation.rest.security.authentication.ApiKeyAuthenticationFilter;
 import com.ai.ml.weka.fraud.presentation.rest.security.authentication.BearerTokenAuthenticationFilter;
 import com.ai.ml.weka.fraud.presentation.rest.security.authentication.IApiKeyAuthenticator;
+import com.ai.ml.weka.fraud.presentation.rest.security.authentication.RoleAuthorities;
 import com.ai.ml.weka.fraud.presentation.rest.security.authentication.SessionCookies;
 import jakarta.servlet.DispatcherType;
 import org.jspecify.annotations.Nullable;
@@ -98,7 +99,7 @@ public class SecurityConfig {
     /** A {@code null} method matches every HTTP method. */
     private record AccessRule(@Nullable HttpMethod method, List<ERole> roles, String... paths) {
         String[] authorities() {
-            return roles.stream().map(ERole::authority).toArray(String[]::new);
+            return roles.stream().map(RoleAuthorities::of).toArray(String[]::new);
         }
     }
 }

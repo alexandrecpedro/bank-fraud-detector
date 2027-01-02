@@ -16,13 +16,4 @@ public class ERoleTest {
     void allowsOnlyTheRolesEachRoleCanRegister(ERole creator, ERole target, boolean allowed) {
         assertThat(creator.canCreate(target)).isEqualTo(allowed);
     }
-
-    @ParameterizedTest
-    @CsvSource({
-        "ADMIN, ROLE_ADMIN",
-        "CLIENT, ROLE_CLIENT"
-    })
-    void namesTheAuthorityWithTheSpringRolePrefix(ERole role, String authority) {
-        assertThat(role.authority()).isEqualTo(authority);
-    }
 }

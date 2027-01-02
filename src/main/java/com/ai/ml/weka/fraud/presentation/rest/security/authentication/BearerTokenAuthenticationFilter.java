@@ -89,7 +89,7 @@ public class BearerTokenAuthenticationFilter extends OncePerRequestFilter {
     private void setAuthentication(AuthenticatedUser user) {
         SecurityContext context = SecurityContextHolder.createEmptyContext();
         context.setAuthentication(new PreAuthenticatedAuthenticationToken(
-            user, null, List.of(new SimpleGrantedAuthority(user.role().authority()))));
+            user, null, List.of(new SimpleGrantedAuthority(RoleAuthorities.of(user.role())))));
         SecurityContextHolder.setContext(context);
     }
 }

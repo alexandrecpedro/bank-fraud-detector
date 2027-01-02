@@ -19,11 +19,4 @@ public enum ERole {
     public boolean canCreate(ERole target) {
         return CREATABLE_ROLES.get(this).contains(target);
     }
-
-    /**
-     * Authority name in the format expected by Spring Security's {@code hasRole}.
-     */
-    public String authority() {
-        return "ROLE_" + name();
-    }
 }

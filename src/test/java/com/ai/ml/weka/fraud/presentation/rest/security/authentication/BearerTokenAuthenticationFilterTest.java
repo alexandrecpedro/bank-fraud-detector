@@ -88,7 +88,8 @@ public class BearerTokenAuthenticationFilterTest {
         when(this.accessTokenAuthentication.authenticate(TOKEN)).thenReturn(Optional.of(authenticatedUser));
         request.setCookies(
             new Cookie(SessionCookies.ACCESS_TOKEN, TOKEN),
-            new Cookie(SessionCookies.REFRESH_TOKEN, REFRESH_TOKEN));
+            new Cookie(SessionCookies.REFRESH_TOKEN, REFRESH_TOKEN)
+        );
 
         doFilter();
 
@@ -116,7 +117,8 @@ public class BearerTokenAuthenticationFilterTest {
         when(this.accessTokenAuthentication.authenticate(RENEWED_TOKEN)).thenReturn(Optional.of(authenticatedUser));
         request.setCookies(
             new Cookie(SessionCookies.ACCESS_TOKEN, TOKEN),
-            new Cookie(SessionCookies.REFRESH_TOKEN, REFRESH_TOKEN));
+            new Cookie(SessionCookies.REFRESH_TOKEN, REFRESH_TOKEN)
+        );
 
         doFilter();
 
@@ -164,7 +166,8 @@ public class BearerTokenAuthenticationFilterTest {
     private IssuedTokens renewedTokens() {
         return new IssuedTokens(
             RENEWED_TOKEN, NOW.plus(Duration.ofMinutes(15)),
-            REFRESH_TOKEN, NOW.plus(Duration.ofHours(4)));
+            REFRESH_TOKEN, NOW.plus(Duration.ofHours(4))
+        );
     }
 
     /** Also checks that the chain always goes on, leaving the rejection to the authorization rules. */
@@ -181,7 +184,7 @@ public class BearerTokenAuthenticationFilterTest {
         assertThat(current.getPrincipal()).isEqualTo(authenticatedUser);
         assertThat(current.getAuthorities())
             .extracting(GrantedAuthority::getAuthority)
-            .containsExactly(ERole.ADMIN.authority());
+            .containsExactly(RoleAuthorities.of(ERole.ADMIN));
     }
 
     private void assertRenewedCookies() {

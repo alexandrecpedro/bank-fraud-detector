@@ -31,8 +31,11 @@ public class ApiKeyAuthenticationFilter extends OncePerRequestFilter {
     }
 
     @Override
-    protected void doFilterInternal(@NonNull HttpServletRequest request, @NonNull HttpServletResponse response,
-                                    @NonNull FilterChain filterChain) throws ServletException, IOException {
+    protected void doFilterInternal(
+        @NonNull HttpServletRequest request,
+        @NonNull HttpServletResponse response,
+        @NonNull FilterChain filterChain
+    ) throws ServletException, IOException {
         this.authenticator.authenticate(request.getHeader(API_KEY_HEADER)).ifPresent(this::setAuthentication);
         filterChain.doFilter(request, response);
     }
@@ -40,7 +43,10 @@ public class ApiKeyAuthenticationFilter extends OncePerRequestFilter {
     private void setAuthentication(ERole role) {
         SecurityContext context = SecurityContextHolder.createEmptyContext();
         context.setAuthentication(new PreAuthenticatedAuthenticationToken(
-            role.name(), null, List.of(new SimpleGrantedAuthority(role.authority()))));
+            role.name(),
+            null,
+            List.of(new SimpleGrantedAuthority(RoleAuthorities.of(role)))
+        ));
         SecurityContextHolder.setContext(context);
     }
 }
