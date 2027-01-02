@@ -17,80 +17,138 @@ REST API that classifies bank transactions as fraudulent or legitimate using a W
 - Evaluation history, to follow the model across trainings
 - PDF report with the latest evaluation, totals and recent analyses
 - Training data from ARFF or CSV files, imported into PostgreSQL before training
-- API key authentication with `CLIENT` and `ADMIN` roles; unlisted routes are denied
+- User login with short-lived access tokens, `CLIENT` and `ADMIN` roles; unlisted routes are denied
+- Rate limits per client IP and per login, and account lock after repeated failures
 - Errors as `ProblemDetail`, health check, metrics and OpenAPI documentation
 
-## Tech stack
-
-Java 25 · Spring Boot 4 · Spring Security · Weka · PostgreSQL 18 · Flyway · springdoc-openapi · OpenPDF · JUnit 5 · Mockito · AssertJ · Testcontainers · JaCoCo · Maven
+---
 
 ## Architecture
 
-Hexagonal (ports and adapters): the application core depends only on interfaces, so Weka and JPA can be replaced without touching the use cases.
+Hexagonal (ports and adapters): the application core depends only on interfaces, so Weka, JPA, mail and token libraries can be replaced without touching the use cases.
 
 ```mermaid
-flowchart TB
-    client([HTTP client])
-
-    subgraph driving["Driving adapters"]
-        rest["REST API"]
-        runner["Startup<br/>training"]
-    end
+flowchart LR
+    client([Client]) --> security["Spring Security<br/>rate limit, token, roles"] --> rest["REST controllers"]
 
     subgraph core["Application core"]
-        inputPort{{"Input<br/>ports"}}
-        services["Services"]
-        repositoryPort{{"Repository<br/>port"}}
-        detectorPort{{"Detector<br/>port"}}
-        evaluatorPort{{"Evaluator<br/>port"}}
-        reportPort{{"Report<br/>port"}}
-        providerPort{{"Data<br/>port"}}
-        dataset["Dataset<br/>service"]
-        sourcePort{{"Source<br/>port"}}
-        datasetPort{{"Dataset<br/>port"}}
+        inputPorts{{"Input ports"}} -.-> services["Services"] --> outputPorts{{"Output ports"}}
     end
 
-    subgraph driven["Driven adapters"]
-        jpa["JPA"]
-        weka["Weka J48"]
-        files["File<br/>readers"]
-        pdf["OpenPDF"]
-    end
-
-    database[(PostgreSQL)]
-    datasets[/"ARFF / CSV"/]
-
-    client --> rest
-    rest & runner --> inputPort
-    inputPort -.-> services
-    services --> repositoryPort & detectorPort
-    services --> evaluatorPort & reportPort
-    repositoryPort -.-> jpa
-    detectorPort & evaluatorPort -.-> weka
-    reportPort -.-> pdf
-    jpa --> database
-    weka --> providerPort
-    providerPort -.-> dataset
-    dataset --> sourcePort & datasetPort
-    sourcePort -.-> files
-    datasetPort -.-> jpa
-    files --> datasets
+    rest --> inputPorts
+    outputPorts -.-> adapters["Adapters<br/>JPA, Weka, OpenPDF,<br/>JWT, Argon2, SMTP"]
+    adapters --> database[(PostgreSQL)]
 ```
 
-Solid arrows are calls; dotted arrows go from each port (hexagon) to what implements it. Source code dependencies point inwards: the core knows nothing about HTTP, Weka or JPA. The domain is plain Java, shared by every layer.
+Solid arrows are calls; dotted arrows go from each port (hexagon) to what implements it. See [docs/architecture.md](docs/architecture.md) for the request lifecycle, every port and its adapter, the login and token renewal sequences and the package tree.
 
-Controllers and the startup runner depend only on the input ports (`application.port.in`), which the services implement. The output ports (`application.port.out`) are:
+---
 
-| Port | Adapter | Used by |
-|---|---|---|
-| `IFraudDetector` | `WekaFraudDetector` | `FraudAnalysisService`, `ModelTrainingService` |
-| `IFraudAnalysisRepository` | `JpaFraudAnalysisRepository` | `FraudAnalysisService`, `FraudReportService` |
-| `IModelEvaluator` | `WekaModelEvaluator` | `ModelEvaluationService` |
-| `IModelEvaluationRepository` | `JpaModelEvaluationRepository` | `ModelEvaluationService`, `FraudReportService` |
-| `IReportGenerator` | `OpenPdfReportGenerator` | `FraudReportService` |
-| `ITrainingDataProvider` | `TrainingDatasetService` | Weka adapters |
-| `ITrainingDataSource` | `ArffTrainingDataProvider`, `CsvTrainingDataProvider` | `TrainingDatasetService` |
-| `ITrainingDatasetRepository` | `JpaTrainingDatasetRepository` | `TrainingDatasetService` |
+## Tech stack
+
+**Core:** Java 25 · Spring Boot 4 · Spring Security · Weka (J48) · OpenPDF
+
+**Data:** PostgreSQL 18 · Flyway · Spring Data JPA / Hibernate
+
+**API and observability:** springdoc-openapi · Spring Boot Actuator · Micrometer
+
+**Tests and delivery:** JUnit 5 · Mockito · AssertJ · Testcontainers · ArchUnit · JaCoCo · Maven · Docker · GitHub Actions
+
+---
+
+## Database
+
+The schema is versioned with Flyway.
+
+```mermaid
+erDiagram
+    TRANSACTION_ORIGIN ||--o{ FRAUD_ANALYSIS : classifies
+    TRANSACTION_ORIGIN ||--o{ TRAINING_EXAMPLE : classifies
+    FRAUD_ANALYSIS ||--o{ FRAUD_ANALYSIS_REASON : has
+    TRAINING_DATASET ||--o{ TRAINING_EXAMPLE : contains
+    USERS |o--o{ USERS : creates
+    USERS ||--o{ AUTH_SESSION : opens
+    AUTH_SESSION ||--o{ SESSION_TOKEN : issues
+    USERS ||--o| LOGIN_ATTEMPT : accumulates
+    USERS ||--o{ PASSWORD_RESET_CODE : requests
+
+    TRANSACTION_ORIGIN {
+        string code PK
+        string description
+    }
+    FRAUD_ANALYSIS {
+        bigint id PK
+        decimal amount
+        string origin FK
+        boolean is_fraud
+        double fraud_probability
+        timestamp analyzed_at
+    }
+    FRAUD_ANALYSIS_REASON {
+        bigint analysis_id PK, FK
+        string reason PK
+    }
+    TRAINING_DATASET {
+        bigint id PK
+        string source
+        string checksum UK
+        timestamp imported_at
+    }
+    TRAINING_EXAMPLE {
+        bigint id PK
+        bigint dataset_id FK
+        decimal amount
+        string origin FK
+        boolean is_fraud
+    }
+    MODEL_EVALUATION {
+        bigint id PK
+        timestamp evaluated_at
+        int total_examples
+        int folds
+        double accuracy
+        double f1_score
+        double pr_auc
+    }
+    USERS {
+        uuid id PK
+        string name
+        string username UK
+        string email_hash UK
+        string mobile_hash UK
+        string password_hash
+        string role
+        boolean active
+        uuid created_by FK
+    }
+    AUTH_SESSION {
+        uuid id PK
+        uuid user_id FK
+        timestamp revoked_at
+    }
+    SESSION_TOKEN {
+        uuid id PK
+        uuid session_id FK
+        string refresh_token_hash UK
+        timestamp issued_at
+    }
+    LOGIN_ATTEMPT {
+        uuid user_id PK, FK
+        int failures
+        timestamp locked_until
+    }
+    PASSWORD_RESET_CODE {
+        uuid id PK
+        uuid user_id FK
+        string code_hash UK
+        timestamp issued_at
+        timestamp used_at
+    }
+```
+
+E-mail, mobile, passwords, refresh tokens and reset codes are stored only as hashes. `MODEL_EVALUATION` shows its main columns.
+
+---
 
 ## Getting started
 
@@ -100,15 +158,16 @@ Requirements: JDK 25 and Docker.
 cp -n .env.example .env
 ```
 
-The API is protected by two API keys, one per role. Run this once for each role, keep the key and put its hash in `.env` (`FRAUD_CLIENT_API_KEY_HASH` and `FRAUD_ADMIN_API_KEY_HASH`):
+To be able to log in, fill in the initial administrator in `.env` before the first start:
 
-```sh
-API_KEY=$(openssl rand -hex 32)
-echo "key:  $API_KEY"
-printf '%s' "$API_KEY" | shasum -a 256 | cut -d' ' -f1   # hash; on Linux, sha256sum also works
-```
+| Variable | Value |
+|---|---|
+| `FRAUD_INITIAL_ADMIN_NAME` | Name of the administrator |
+| `FRAUD_INITIAL_ADMIN_USERNAME` | Login, stored in lower case |
+| `FRAUD_INITIAL_ADMIN_PASSWORD` | Password, at least 8 characters |
+| `FRAUD_INITIAL_ADMIN_EMAIL` | Email address |
 
-The application does not start unless both hashes are set and different. Then:
+With none of them set, no user is registered; with only some of them, the application does not start. Avoid `$`, quotes and backslashes in the values. Then:
 
 ```sh
 docker compose up -d --wait
@@ -117,16 +176,16 @@ docker compose up -d --wait
 
 | Resource | URL | Access |
 |---|---|---|
-| Swagger UI (use **Authorize** to send the key) | http://localhost:8080/swagger-ui.html | public |
+| Swagger UI (use **Authorize** to send the access token) | http://localhost:8080/swagger-ui.html | public |
 | Health | http://localhost:8080/actuator/health | public |
-| Metrics | http://localhost:8080/actuator/metrics | `ADMIN` key |
+| Metrics | http://localhost:8080/actuator/metrics | `ADMIN` token |
 
 ### Run everything in Docker
 
 With the `app` profile, Compose also builds and starts the application, so only Docker is needed (no local JDK):
 
 ```sh
-cp -n .env.example .env   # then set the two API key hashes, as above
+cp -n .env.example .env   # then set the initial administrator, as above
 docker compose --profile app up -d --wait
 ```
 
@@ -151,10 +210,28 @@ SPRING_PROFILES_ACTIVE=prod   # empty for development
 
 ## API
 
-Send the key in the `X-API-Key` header. A missing or unknown key answers 401, and a key without the required role answers 403, both as `ProblemDetail`. `ADMIN` can call every endpoint; `CLIENT` can only classify transactions.
+Log in, then send the access token in the `Authorization: Bearer` header. A missing, invalid or expired token answers 401, and a role without access answers 403, both as `ProblemDetail`. `ADMIN` can call every endpoint; `CLIENT` can only classify transactions and log out.
+
+```sh
+curl -X POST http://localhost:8080/api/v1/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"username": "<username>", "password": "<password>"}'
+```
+
+The response carries `tokenType`, `accessToken` and `accessExpiresAt`:
+
+```sh
+ACCESS_TOKEN=<accessToken of the response>
+```
+
+The access token lasts 15 minutes. Login also sets `HttpOnly`, `Secure` and `SameSite=Strict` cookies: a client that keeps them has the access token renewed automatically while the refresh token is valid (4 hours, or until logout).
+
+Too many requests answer 429 with `Retry-After`. Per client IP and minute: 10 logins, 30 session calls, 60 health checks and 120 other requests; each username also has 5 login attempts per minute, and the account is locked for a while after 5 failures.
 
 | Method | Path | Role | Description |
 |---|---|---|---|
+| POST | `/api/v1/auth/login` | public | Log in with username and password |
+| POST | `/api/v1/auth/logout` | `CLIENT`, `ADMIN` | End the session |
 | POST | `/api/v1/fraud/predictions` | `CLIENT`, `ADMIN` | Classify a transaction |
 | GET | `/api/v1/fraud/analyses` | `ADMIN` | Search the history |
 | GET | `/api/v1/fraud/analyses/{id}` | `ADMIN` | Find one analysis |
@@ -169,7 +246,7 @@ Send the key in the `X-API-Key` header. A missing or unknown key answers 401, an
 
 ```sh
 curl -X POST http://localhost:8080/api/v1/fraud/predictions \
-  -H "X-API-Key: $API_KEY" \
+  -H "Authorization: Bearer $ACCESS_TOKEN" \
   -H 'Content-Type: application/json' \
   -d '{"amount": 5000.00, "origin": "INTERNATIONAL"}'
 ```
@@ -191,8 +268,8 @@ A transaction is fraud when the model or any rule says so. `reasons` is empty fo
 ### Search the history
 
 ```sh
-curl -H "X-API-Key: $API_KEY" \
-  'http://localhost:8080/api/v1/fraud/analyses?isFraud=true&minAmount=1000&sort=amount,desc'   # ADMIN key
+curl -H "Authorization: Bearer $ACCESS_TOKEN" \
+  'http://localhost:8080/api/v1/fraud/analyses?isFraud=true&minAmount=1000&sort=amount,desc'   # ADMIN token
 ```
 
 | Parameter | Description |
@@ -215,12 +292,19 @@ curl -H "X-API-Key: $API_KEY" \
 | `fraud.rules.amount-limits.international` | `10000` | Amounts above it are fraud |
 | `fraud.rules.amount-limits.domestic` | `20000` | Amounts above it are fraud |
 | `fraud.rules.card-testing-max-amount` | `1` | Amounts up to it are flagged as card testing |
-| `fraud.security.api-key-hashes.client` | none (required) | SHA-256 hex of the client key; from `FRAUD_CLIENT_API_KEY_HASH` |
-| `fraud.security.api-key-hashes.admin` | none (required) | SHA-256 hex of the admin key; from `FRAUD_ADMIN_API_KEY_HASH` |
+| `fraud.security.initial-admin.name` | empty | From `FRAUD_INITIAL_ADMIN_NAME` |
+| `fraud.security.initial-admin.username` | empty | From `FRAUD_INITIAL_ADMIN_USERNAME` |
+| `fraud.security.initial-admin.password` | empty | From `FRAUD_INITIAL_ADMIN_PASSWORD` |
+| `fraud.security.initial-admin.email` | empty | From `FRAUD_INITIAL_ADMIN_EMAIL` |
+| `fraud.security.ip-rate-limit.policies.login.max-attempts` | `10` | Requests per client IP, per `...policies.login.window` (`1m`) |
+| `fraud.security.ip-rate-limit.policies.session.max-attempts` | `30` | Requests per client IP, per `...policies.session.window` (`1m`) |
+| `fraud.security.ip-rate-limit.policies.health.max-attempts` | `60` | Requests per client IP, per `...policies.health.window` (`1m`) |
+| `fraud.security.ip-rate-limit.policies.default.max-attempts` | `120` | Requests per client IP, per `...policies.default.window` (`1m`) |
+| `fraud.security.login-rate-limit.max-attempts` | `5` | Login attempts per username, per `...login-rate-limit.window` (`1m`) |
 
 The training file is imported into PostgreSQL and the model is trained from the stored examples. A changed file is imported as a new dataset.
 
-Database settings and API key hashes come from `.env` (see `.env.example`); only the hashes are configured, never the keys.
+Database settings and the initial administrator come from `.env` (see `.env.example`). Token secrets are generated by the application and kept in `secrets/`.
 
 ## Tests
 
@@ -263,9 +347,12 @@ The hooks need `bash` and `python3`. Personal settings go in `.claude/settings.l
 - [x] End-to-end tests with Testcontainers
 - [x] CI pipeline with coverage report
 - [x] PDF report of metrics and history
-- [x] API key authentication with roles
+- [x] User authentication with roles (login, logout, access and refresh tokens)
 - [x] Production profile without Swagger and the API contract
-- [ ] Rate limiting
+- [x] Rate limiting per client IP and per login
+- [ ] Endpoints for user registration, password and email
+- [ ] Persistent secret keys when running in Docker: the `app` profile has no writable volume for `secrets/`
+- [ ] Rate limit counters shared between instances (today they are kept in memory)
 
 See [IMPROVEMENTS.md](IMPROVEMENTS.md) for the full assessment.
 
