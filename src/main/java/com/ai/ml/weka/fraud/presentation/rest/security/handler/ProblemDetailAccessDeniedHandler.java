@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
 
 import java.io.IOException;
 
-/** Answers 403 when the API key does not have the role required by the endpoint. */
+/** Answers 403 when the authenticated user does not have the role required by the endpoint. */
 @Component
 public class ProblemDetailAccessDeniedHandler implements AccessDeniedHandler {
     private static final Logger log = LoggerFactory.getLogger(ProblemDetailAccessDeniedHandler.class);

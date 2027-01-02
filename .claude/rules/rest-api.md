@@ -21,8 +21,8 @@ paths:
 - Errors are returned as `ProblemDetail` by `ApiExceptionHandler`; 5xx responses carry no internal details.
 - Endpoints live under `/api/v1`, with OpenAPI annotations.
 - The `prod` profile (`SPRING_PROFILES_ACTIVE`) disables `/v3/api-docs` and Swagger UI; never set `spring.profiles.active` inside `application-prod.properties`.
-- Requests authenticate with `X-API-Key`; roles are `ERole.CLIENT` (predictions only) and `ERole.ADMIN` (everything). Public: health, Swagger UI and `/v3/api-docs`.
+- Requests authenticate with `Authorization: Bearer <access token>` from `POST /api/v1/auth/login` (the browser also gets it in a cookie); roles are `ERole.CLIENT` (predictions and logout) and `ERole.ADMIN` (everything). Public: login, health, Swagger UI and `/v3/api-docs`.
 - A new route must be added to `ACCESS_RULES` in `SecurityConfig`, otherwise it is denied.
 - Every request is limited per client IP before authentication (`IpRateLimitFilter`, `429` with `Retry-After`); a route gets the `default` policy unless `EIpRateLimitPolicy` maps it to another one.
 - 401 and 403 are written as `ProblemDetail` by the handlers in `security.handler`, not by `ApiExceptionHandler`.
-- A protected controller has `@SecurityRequirement(name = SecuritySchemes.API_KEY)` and documents `ProblemResponses.Unauthorized` and `Forbidden`.
+- A protected controller has `@SecurityRequirement(name = SecuritySchemes.BEARER)` and documents `ProblemResponses.Unauthorized` and `Forbidden`.

@@ -9,7 +9,6 @@ import com.ai.ml.weka.fraud.domain.model.analysis.FraudAnalysis;
 import com.ai.ml.weka.fraud.domain.model.analysis.FraudAnalysisFilter;
 import com.ai.ml.weka.fraud.domain.model.paging.PageQuery;
 import com.ai.ml.weka.fraud.domain.model.paging.PagedResult;
-import com.ai.ml.weka.fraud.support.TestApiKeyConfiguration;
 import com.ai.ml.weka.fraud.support.TestcontainersConfiguration;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -27,7 +26,7 @@ import java.util.stream.Stream;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
-@Import({TestcontainersConfiguration.class, TestApiKeyConfiguration.class})
+@Import(TestcontainersConfiguration.class)
 public class JpaFraudAnalysisRepositoryIT {
     private static final Instant ANALYZED_AT = Instant.parse("2026-01-01T10:00:00Z");
 

@@ -7,7 +7,7 @@ Bank fraud detection REST API (AI study project): Java 25, Spring Boot, Weka (J4
 Prerequisites: JDK 25 and Docker.
 
 ```sh
-cp -n .env.example .env        # does not overwrite an existing .env; set both FRAUD_*_API_KEY_HASH (README)
+cp -n .env.example .env        # does not overwrite an existing .env; fill FRAUD_INITIAL_ADMIN_* to be able to log in (README)
 docker compose up -d --wait    # PostgreSQL and Mailpit (http://localhost:8025)
 ./mvnw spring-boot:run         # or: docker compose --profile app up -d --wait (not both, same port)
 ```
@@ -21,7 +21,7 @@ docker compose up -d --wait    # PostgreSQL and Mailpit (http://localhost:8025)
 - `application`: services and ports; `port.in` has the use case interfaces and `port.out` the interfaces that `infrastructure` implements; does not depend on `infrastructure`.
 - Controllers and runners depend on `port.in`, never on a concrete service.
 - `infrastructure`: Weka, JPA, configuration, monitoring; implements the ports. `persistence` has the `analysis`, `evaluation` and `training` subpackages; `report` has the OpenPDF generator.
-- `presentation.rest`: `controller` (endpoints), `request` and `response` (DTOs), `exception` (error handling), `security` (API key authentication, `SecurityConfig`, 401/403 handlers), `documentation` (OpenAPI config and reusable annotations).
+- `presentation.rest`: `controller` (endpoints), `request` and `response` (DTOs), `exception` (error handling), `security` (access token authentication, IP rate limit, `SecurityConfig`, 401/403/429 handlers), `documentation` (OpenAPI config and reusable annotations).
 
 ## Conventions
 

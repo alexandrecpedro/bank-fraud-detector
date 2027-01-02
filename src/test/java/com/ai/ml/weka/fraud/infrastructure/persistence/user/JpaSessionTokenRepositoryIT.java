@@ -5,7 +5,6 @@ import com.ai.ml.weka.fraud.application.port.out.IUserRepository;
 import com.ai.ml.weka.fraud.domain.model.user.User;
 import com.ai.ml.weka.fraud.domain.model.user.ERole;
 import com.ai.ml.weka.fraud.domain.model.user.SessionToken;
-import com.ai.ml.weka.fraud.support.TestApiKeyConfiguration;
 import com.ai.ml.weka.fraud.support.TestcontainersConfiguration;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -22,7 +21,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
-@Import({TestcontainersConfiguration.class, TestApiKeyConfiguration.class})
+@Import(TestcontainersConfiguration.class)
 public class JpaSessionTokenRepositoryIT {
     private static final Instant ISSUED_AT = Instant.parse("2026-01-01T10:00:00Z");
     private static final Instant LATER = ISSUED_AT.plusSeconds(60);

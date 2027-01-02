@@ -5,7 +5,6 @@ import com.ai.ml.weka.fraud.application.port.out.IUserRepository;
 import com.ai.ml.weka.fraud.domain.model.user.User;
 import com.ai.ml.weka.fraud.domain.model.user.ERole;
 import com.ai.ml.weka.fraud.domain.model.user.LoginAttempts;
-import com.ai.ml.weka.fraud.support.TestApiKeyConfiguration;
 import com.ai.ml.weka.fraud.support.TestcontainersConfiguration;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -26,7 +25,7 @@ import java.util.concurrent.Future;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
-@Import({TestcontainersConfiguration.class, TestApiKeyConfiguration.class})
+@Import(TestcontainersConfiguration.class)
 public class JpaLoginAttemptsRepositoryIT {
     private static final Instant NOW = Instant.parse("2026-01-01T10:00:00Z");
     private static final int CONCURRENT_FAILURES = 4;

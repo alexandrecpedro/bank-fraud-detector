@@ -5,9 +5,7 @@ import com.ai.ml.weka.fraud.application.port.in.IAuthentication;
 import com.ai.ml.weka.fraud.application.port.out.IRateLimiter;
 import com.ai.ml.weka.fraud.domain.model.user.ERole;
 import com.ai.ml.weka.fraud.presentation.rest.security.ApiPaths;
-import com.ai.ml.weka.fraud.presentation.rest.security.authentication.ApiKeyAuthenticationFilter;
 import com.ai.ml.weka.fraud.presentation.rest.security.authentication.BearerTokenAuthenticationFilter;
-import com.ai.ml.weka.fraud.presentation.rest.security.authentication.IApiKeyAuthenticator;
 import com.ai.ml.weka.fraud.presentation.rest.security.authentication.RoleAuthorities;
 import com.ai.ml.weka.fraud.presentation.rest.security.authentication.SessionCookies;
 import com.ai.ml.weka.fraud.presentation.rest.security.handler.ProblemDetailTooManyRequestsHandler;
@@ -59,7 +57,6 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain apiSecurityFilterChain(
         HttpSecurity httpSecurity,
-        IApiKeyAuthenticator apiKeyAuthenticator,
         IAccessTokenAuthentication accessTokenAuthentication,
         IAuthentication authentication,
         SessionCookies sessionCookies,
@@ -71,7 +68,7 @@ public class SecurityConfig {
     ) {
         return httpSecurity
             // No CSRF token: the session cookies are SameSite=Strict, so the browser never sends them on a
-            // cross-site request, and it never sends the API key or Bearer headers by itself.
+            // cross-site request, and it never sends the Bearer header by itself.
             .csrf(AbstractHttpConfigurer::disable)
             .formLogin(AbstractHttpConfigurer::disable)
             .httpBasic(AbstractHttpConfigurer::disable)
@@ -79,13 +76,10 @@ public class SecurityConfig {
             .sessionManagement(
                 session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
             )
-            // Runs before both authentication filters, so a blocked client costs no credential check.
+            // Runs before the authentication filter, so a blocked client costs no credential check.
             .addFilterBefore(
                 new IpRateLimitFilter(requestRateLimiter, ipRateLimitProperties, tooManyRequestsHandler),
                 LogoutFilter.class
-            )
-            .addFilterBefore(
-                new ApiKeyAuthenticationFilter(apiKeyAuthenticator), AnonymousAuthenticationFilter.class
             )
             .addFilterBefore(
                 new BearerTokenAuthenticationFilter(accessTokenAuthentication, authentication, sessionCookies),

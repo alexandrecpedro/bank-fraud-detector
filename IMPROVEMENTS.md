@@ -38,10 +38,10 @@ When changing the data, update `transactions.arff` and `transactions.csv` togeth
 
 ## 3. Security
 
-- [x] **Authentication:** API keys in `X-API-Key`, configured only as SHA-256 hashes and compared in constant time; unlisted routes are denied.
+- [x] **Authentication:** registered users with Argon2id passwords, short-lived JWT access tokens and a refresh token; unlisted routes are denied.
 - [x] **Authorization:** `CLIENT` can only classify; history, training, evaluation, report and metrics need `ADMIN`.
 - [x] Test the authentication filter, the 401/403 handlers and the access rules end to end.
-- [ ] Request limits per endpoint, against abuse and denial of service: see [Rate limiting and DoS protection](#rate-limiting-and-dos-protection-not-started).
+- [ ] Request limits per endpoint, against abuse and denial of service: see [Rate limiting and DoS protection](#rate-limiting-and-dos-protection-in-progress).
 - [x] In production, disable Swagger and `/v3/api-docs`.
 
 ## 4. Engineering
@@ -50,7 +50,7 @@ When changing the data, update `transactions.arff` and `transactions.csv` togeth
 - [x] Set up CI to run the tests.
 - [x] Use Testcontainers in `AppTest`, so it no longer depends on a running database.
 - [ ] In `pom.xml`, consider removing `hibernate-community-dialects` (seems unnecessary with PostgreSQL) and `spring-boot-starter` (redundant).
-- [x] Smoke test `docker compose --profile app up` with the API key hashes set.
+- [x] Smoke test `docker compose --profile app up` with the security variables set.
 - [x] CI: build the Docker image (`docker build`).
 - [x] CI: add `concurrency` to cancel outdated runs of the same branch.
 - [x] CI: decided not to pin the actions by commit SHA; only official `actions/*` are used, referenced by version tag.
@@ -92,7 +92,7 @@ Starting values, to be tuned with real traffic and configured in properties. End
 | `GET /api/v1/fraud/report` | CPU and memory to build the PDF | user | 5/min |
 | History, evaluations, training status (`GET`) | database load (page size is capped at 100) | user | 60/min |
 | `/actuator/health` | flooding | IP | 60/min |
-| Any other request, including rejected ones | flooding, API key or token guessing | IP | 120/min |
+| Any other request, including rejected ones | flooding, token guessing | IP | 120/min |
 
 ### Points to settle in the design
 
@@ -120,7 +120,7 @@ Starting values, to be tuned with real traffic and configured in properties. End
 
 ## User authentication (in progress)
 
-Replaces the API keys with registered users. Updated on 2027-01-01. Until it is finished, the application still authenticates with `X-API-Key`.
+Registered users replaced the API keys. Updated on 2027-01-02. Registration, password and email have use cases but no endpoint yet.
 
 ### Decisions
 
@@ -148,14 +148,16 @@ Replaces the API keys with registered users. Updated on 2027-01-01. Until it is 
   - Login attempts are updated atomically, locking the `users` row.
   - Unique violations become `DuplicateUserException`.
 - [x] SMTP adapter (asynchronous, never throws, so it does not reveal whether an email exists), `spring-boot-starter-mail` and Mailpit in Docker Compose.
-- [ ] JWT issuing and authentication (`spring-boot-starter-oauth2-resource-server`); move `ERole.authority()` out of the domain.
+- [x] JWT issuing and authentication; `ERole.authority()` moved out of the domain.
 - [x] Rename `ApiUser` to `User` (table `users`, migration `V8`).
 - [x] Username and mobile: value objects, migrations, login by username, email or mobile required.
 - [x] Initial administrator seed: use case in the registration service and runner.
-- [ ] Administrator sets a new password for a user without email.
-- [ ] Email change use case, rejecting an email already used by another user.
-- [ ] Endpoints and permissions, with handlers for 401, 403 and 409.
-- [ ] Integration tests; remove the `FRAUD_*_API_KEY_HASH` variables and the API key code; update `README.md`, `AGENTS.md`, `.claude/rules/` and `.env.example`.
+- [x] Use case for an administrator to set a new password for a user without email.
+- [x] Email change use case, rejecting an email already used by another user.
+- [x] Login and logout endpoints, with handlers for 401, 403 and 409.
+- [ ] Endpoints for registration, password and email, with their permissions and request limits.
+- [x] Remove the API keys and update the documentation.
+- [ ] Integration tests of the authentication flows still missing.
 
 ## About the use of AI
 
