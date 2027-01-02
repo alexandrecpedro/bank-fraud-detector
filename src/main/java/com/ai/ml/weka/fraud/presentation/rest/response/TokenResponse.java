@@ -6,7 +6,7 @@ import org.springframework.security.oauth2.core.OAuth2AccessToken;
 
 import java.time.Instant;
 
-@Schema(description = "Tokens of an authenticated session")
+@Schema(description = "Access token of an authenticated session; the session is renewed through cookies")
 public record TokenResponse(
     @Schema(description = "Type of the access token", example = "Bearer")
     String tokenType,
@@ -15,21 +15,13 @@ public record TokenResponse(
     String accessToken,
 
     @Schema(description = "Instant the access token expires")
-    Instant accessExpiresAt,
-
-    @Schema(description = "Token used to renew the access token")
-    String refreshToken,
-
-    @Schema(description = "Instant the session expires")
-    Instant refreshExpiresAt
+    Instant accessExpiresAt
 ) {
     public static TokenResponse from(IssuedTokens tokens) {
         return new TokenResponse(
             OAuth2AccessToken.TokenType.BEARER.getValue(),
             tokens.accessToken(),
-            tokens.accessExpiresAt(),
-            tokens.refreshToken(),
-            tokens.refreshExpiresAt()
+            tokens.accessExpiresAt()
         );
     }
 

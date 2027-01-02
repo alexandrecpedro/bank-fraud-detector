@@ -8,6 +8,8 @@ import com.ai.ml.weka.fraud.domain.model.user.Credentials;
 import com.ai.ml.weka.fraud.domain.model.user.ERole;
 import com.ai.ml.weka.fraud.domain.model.user.IssuedTokens;
 import com.ai.ml.weka.fraud.presentation.rest.exception.ApiExceptionHandler;
+import com.ai.ml.weka.fraud.presentation.rest.security.authentication.SessionCookies;
+import jakarta.servlet.http.HttpServletResponse;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
@@ -28,7 +30,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 public class AuthenticationControllerTest {
     private static final String LOGIN_PATH = AuthenticationController.PATH + AuthenticationController.LOGIN;
-    private static final String REFRESH_PATH = AuthenticationController.PATH + AuthenticationController.REFRESH;
     private static final String LOGOUT_PATH = AuthenticationController.PATH + AuthenticationController.LOGOUT;
 
     private static final String USERNAME = "maria.silva";
@@ -41,13 +42,11 @@ public class AuthenticationControllerTest {
     private static final String LOGIN_BODY = """
         {"username": "%s", "password": "%s"}
         """;
-    private static final String REFRESH_BODY = """
-        {"refreshToken": "%s"}
-        """;
 
     private final IAuthentication authentication = mock(IAuthentication.class);
+    private final SessionCookies sessionCookies = mock(SessionCookies.class);
     private final MockMvc mockMvc = MockMvcBuilders
-        .standaloneSetup(new AuthenticationController(this.authentication))
+        .standaloneSetup(new AuthenticationController(this.authentication, this.sessionCookies))
         .setControllerAdvice(new ApiExceptionHandler())
         .setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver())
         .build();
@@ -58,10 +57,12 @@ public class AuthenticationControllerTest {
     }
 
     @Test
-    void returnsTheTokensOfANewSession() throws Exception {
+    void returnsTheAccessTokenOfANewSessionAndKeepsTheTokensInCookies() throws Exception {
         when(this.authentication.login(new Credentials(USERNAME, PASSWORD))).thenReturn(issuedTokens());
 
-        expectIssuedTokens(postJson(LOGIN_PATH, LOGIN_BODY.formatted(USERNAME, PASSWORD)));
+        expectAccessTokenOnly(postJson(LOGIN_PATH, LOGIN_BODY.formatted(USERNAME, PASSWORD)));
+
+        verify(this.sessionCookies).write(any(HttpServletResponse.class), eq(issuedTokens()));
     }
 
     @Test
@@ -72,6 +73,8 @@ public class AuthenticationControllerTest {
         postJson(LOGIN_PATH, LOGIN_BODY.formatted(USERNAME, PASSWORD))
             .andExpect(status().isUnauthorized())
             .andExpect(jsonPath("$.detail").value(EErrorMessage.INVALID_CREDENTIALS.message()));
+
+        verifyNoInteractions(this.sessionCookies);
     }
 
     @Test
@@ -80,27 +83,11 @@ public class AuthenticationControllerTest {
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.detail").value(EErrorMessage.INVALID_REQUEST.message()));
 
-        verifyNoInteractions(this.authentication);
+        verifyNoInteractions(this.authentication, this.sessionCookies);
     }
 
     @Test
-    void returnsTheTokensOfARenewedSession() throws Exception {
-        when(this.authentication.refresh(REFRESH_TOKEN)).thenReturn(issuedTokens());
-
-        expectIssuedTokens(postJson(REFRESH_PATH, REFRESH_BODY.formatted(REFRESH_TOKEN)));
-    }
-
-    @Test
-    void rejectsAnInvalidRefreshToken() throws Exception {
-        when(this.authentication.refresh(REFRESH_TOKEN)).thenThrow(new InvalidCredentialsException());
-
-        postJson(REFRESH_PATH, REFRESH_BODY.formatted(REFRESH_TOKEN))
-            .andExpect(status().isUnauthorized())
-            .andExpect(jsonPath("$.detail").value(EErrorMessage.INVALID_CREDENTIALS.message()));
-    }
-
-    @Test
-    void endsTheSessionOfTheAuthenticatedUser() throws Exception {
+    void endsTheSessionOfTheAuthenticatedUserAndClearsTheCookies() throws Exception {
         AuthenticatedUser user = new AuthenticatedUser(UUID.randomUUID(), UUID.randomUUID(), ERole.CLIENT);
         SecurityContextHolder.getContext()
             .setAuthentication(new PreAuthenticatedAuthenticationToken(user, null, List.of()));
@@ -109,6 +96,7 @@ public class AuthenticationControllerTest {
             .andExpect(status().isNoContent());
 
         verify(this.authentication).logout(user.sessionId());
+        verify(this.sessionCookies).clear(any(HttpServletResponse.class));
     }
 
     private ResultActions postJson(String path, String body) throws Exception {
@@ -117,13 +105,13 @@ public class AuthenticationControllerTest {
             .content(body));
     }
 
-    private static void expectIssuedTokens(ResultActions result) throws Exception {
+    private static void expectAccessTokenOnly(ResultActions result) throws Exception {
         result.andExpect(status().isOk())
             .andExpect(jsonPath("$.tokenType").value("Bearer"))
             .andExpect(jsonPath("$.accessToken").value(ACCESS_TOKEN))
             .andExpect(jsonPath("$.accessExpiresAt").value(ACCESS_EXPIRES_AT.toString()))
-            .andExpect(jsonPath("$.refreshToken").value(REFRESH_TOKEN))
-            .andExpect(jsonPath("$.refreshExpiresAt").value(REFRESH_EXPIRES_AT.toString()));
+            .andExpect(jsonPath("$.refreshToken").doesNotExist())
+            .andExpect(jsonPath("$.refreshExpiresAt").doesNotExist());
     }
 
     private static IssuedTokens issuedTokens() {

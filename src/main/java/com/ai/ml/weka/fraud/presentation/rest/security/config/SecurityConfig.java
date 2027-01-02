@@ -1,10 +1,12 @@
 package com.ai.ml.weka.fraud.presentation.rest.security.config;
 
 import com.ai.ml.weka.fraud.application.port.in.IAccessTokenAuthentication;
+import com.ai.ml.weka.fraud.application.port.in.IAuthentication;
 import com.ai.ml.weka.fraud.domain.model.user.ERole;
 import com.ai.ml.weka.fraud.presentation.rest.security.authentication.ApiKeyAuthenticationFilter;
 import com.ai.ml.weka.fraud.presentation.rest.security.authentication.BearerTokenAuthenticationFilter;
 import com.ai.ml.weka.fraud.presentation.rest.security.authentication.IApiKeyAuthenticator;
+import com.ai.ml.weka.fraud.presentation.rest.security.authentication.SessionCookies;
 import jakarta.servlet.DispatcherType;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.annotation.Bean;
@@ -31,11 +33,8 @@ public class SecurityConfig {
         "/v3/api-docs/**"
     };
 
-    /** Called before the user holds a valid access token: the credentials or the refresh token go in the body. */
-    private static final String[] PUBLIC_POST_PATHS = {
-        "/api/v1/auth/login",
-        "/api/v1/auth/refresh"
-    };
+    /** Called before the user holds any token: the credentials go in the body. */
+    private static final String LOGIN_PATH = "/api/v1/auth/login";
 
     /** Protected routes and the roles that may call them; anything not listed here or above is denied. */
     private static final List<AccessRule> ACCESS_RULES = List.of(
@@ -54,11 +53,14 @@ public class SecurityConfig {
         HttpSecurity httpSecurity,
         IApiKeyAuthenticator apiKeyAuthenticator,
         IAccessTokenAuthentication accessTokenAuthentication,
+        IAuthentication authentication,
+        SessionCookies sessionCookies,
         AuthenticationEntryPoint authenticationEntryPoint,
         AccessDeniedHandler accessDeniedHandler
     ) {
         return httpSecurity
-            // CSRF needs a credential the browser sends by itself; the API key and Bearer headers are never sent that way.
+            // No CSRF token: the session cookies are SameSite=Strict, so the browser never sends them on a
+            // cross-site request, and it never sends the API key or Bearer headers by itself.
             .csrf(AbstractHttpConfigurer::disable)
             .formLogin(AbstractHttpConfigurer::disable)
             .httpBasic(AbstractHttpConfigurer::disable)
@@ -70,18 +72,20 @@ public class SecurityConfig {
                 new ApiKeyAuthenticationFilter(apiKeyAuthenticator), AnonymousAuthenticationFilter.class
             )
             .addFilterBefore(
-                new BearerTokenAuthenticationFilter(accessTokenAuthentication),
+                new BearerTokenAuthenticationFilter(accessTokenAuthentication, authentication, sessionCookies),
                 AnonymousAuthenticationFilter.class
             )
-            .exceptionHandling(handling -> handling
-                .authenticationEntryPoint(authenticationEntryPoint)
-                .accessDeniedHandler(accessDeniedHandler))
+            .exceptionHandling(
+                handling -> handling
+                    .authenticationEntryPoint(authenticationEntryPoint)
+                    .accessDeniedHandler(accessDeniedHandler)
+            )
             .authorizeHttpRequests(
                 requests -> {
                     // The error dispatch must keep the original status (404, 500) instead of becoming 401 or 403.
                     requests.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll();
                     requests.requestMatchers(PUBLIC_PATHS).permitAll();
-                    requests.requestMatchers(HttpMethod.POST, PUBLIC_POST_PATHS).permitAll();
+                    requests.requestMatchers(HttpMethod.POST, LOGIN_PATH).permitAll();
                     ACCESS_RULES.forEach(rule -> requests
                         .requestMatchers(rule.method(), rule.paths())
                         .hasAnyAuthority(rule.authorities()));
