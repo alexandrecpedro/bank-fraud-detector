@@ -17,8 +17,10 @@ import java.io.IOException;
 /** Answers 401 when the credentials are missing or invalid. */
 @Component
 public class ProblemDetailAuthenticationEntryPoint implements AuthenticationEntryPoint {
+    /** Value of the WWW-Authenticate header sent with every 401 response. */
+    public static final String CHALLENGE = "Bearer";
+
     private static final Logger log = LoggerFactory.getLogger(ProblemDetailAuthenticationEntryPoint.class);
-    private static final String CHALLENGE = "Bearer";
 
     private final ProblemDetailWriter problemDetailWriter;
 

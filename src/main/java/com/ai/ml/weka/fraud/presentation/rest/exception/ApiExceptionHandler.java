@@ -1,6 +1,7 @@
 package com.ai.ml.weka.fraud.presentation.rest.exception;
 
 import com.ai.ml.weka.fraud.domain.exception.*;
+import com.ai.ml.weka.fraud.presentation.rest.security.handler.ProblemDetailAuthenticationEntryPoint;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
@@ -59,6 +60,27 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     public ProblemDetail handleInvalidRequest(InvalidRequestException ex) {
         log.warn("Invalid request: {}", ex.getMessage());
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
+    }
+
+    @ExceptionHandler(InvalidCredentialsException.class)
+    public ResponseEntity<ProblemDetail> handleInvalidCredentials(InvalidCredentialsException ex) {
+        log.warn("Authentication rejected: {}", ex.getMessage());
+        // A 401 response must carry a challenge (RFC 9110)
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+            .header(HttpHeaders.WWW_AUTHENTICATE, ProblemDetailAuthenticationEntryPoint.CHALLENGE)
+            .body(ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, ex.getMessage()));
+    }
+
+    @ExceptionHandler(RoleNotAllowedException.class)
+    public ProblemDetail handleRoleNotAllowed(RoleNotAllowedException ex) {
+        log.warn("Operation denied: {}", ex.getMessage());
+        return ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, ex.getMessage());
+    }
+
+    @ExceptionHandler({DuplicateUserException.class, EmailNotChangedException.class})
+    public ProblemDetail handleUserDataConflict(RuntimeException ex) {
+        log.warn("User data conflict: {}", ex.getMessage());
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
     }
 
     @ExceptionHandler(ModelNotReadyException.class)

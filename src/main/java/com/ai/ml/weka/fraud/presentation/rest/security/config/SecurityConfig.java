@@ -31,10 +31,17 @@ public class SecurityConfig {
         "/v3/api-docs/**"
     };
 
+    /** Called before the user holds a valid access token: the credentials or the refresh token go in the body. */
+    private static final String[] PUBLIC_POST_PATHS = {
+        "/api/v1/auth/login",
+        "/api/v1/auth/refresh"
+    };
+
     /** Protected routes and the roles that may call them; anything not listed here or above is denied. */
     private static final List<AccessRule> ACCESS_RULES = List.of(
         new AccessRule(HttpMethod.POST, List.of(ERole.CLIENT, ERole.ADMIN),
-            "/api/v1/fraud/predictions"),
+            "/api/v1/fraud/predictions",
+            "/api/v1/auth/logout"),
         new AccessRule(null, List.of(ERole.ADMIN),
             "/api/v1/fraud/analyses/**",
             "/api/v1/fraud/model/**",
@@ -74,6 +81,7 @@ public class SecurityConfig {
                     // The error dispatch must keep the original status (404, 500) instead of becoming 401 or 403.
                     requests.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll();
                     requests.requestMatchers(PUBLIC_PATHS).permitAll();
+                    requests.requestMatchers(HttpMethod.POST, PUBLIC_POST_PATHS).permitAll();
                     ACCESS_RULES.forEach(rule -> requests
                         .requestMatchers(rule.method(), rule.paths())
                         .hasAnyAuthority(rule.authorities()));

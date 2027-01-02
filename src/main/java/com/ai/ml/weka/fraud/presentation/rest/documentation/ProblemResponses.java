@@ -26,7 +26,7 @@ public final class ProblemResponses {
     @Documented
     @Target(ElementType.METHOD)
     @Retention(RetentionPolicy.RUNTIME)
-    @ApiResponse(responseCode = "401", description = "Missing or invalid API key",
+    @ApiResponse(responseCode = "401", description = "Missing or invalid credentials",
         content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
             schema = @Schema(implementation = ProblemDetail.class)))
     public @interface Unauthorized {
