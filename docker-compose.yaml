@@ -46,6 +46,10 @@ services:
       FRAUD_INITIAL_ADMIN_EMAIL: ${FRAUD_INITIAL_ADMIN_EMAIL:-}
     ports:
       - "127.0.0.1:${APP_PORT:-8080}:8080"
+    volumes:
+      # Secret keys must outlive the container: without them the stored email and mobile
+      # hashes no longer match and the issued tokens become invalid.
+      - secrets-data:/app/secrets
     depends_on:
       postgres:
         condition: service_healthy
@@ -64,3 +68,4 @@ services:
 
 volumes:
   postgres-data:
+  secrets-data:

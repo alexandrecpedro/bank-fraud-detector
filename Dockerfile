@@ -24,6 +24,9 @@ COPY --from=build /workspace/extracted/spring-boot-loader/ ./
 COPY --from=build /workspace/extracted/snapshot-dependencies/ ./
 COPY --from=build /workspace/extracted/application/ ./
 
+# The app writes its secret keys here. A new volume mounted on it inherits this ownership.
+RUN mkdir -p /app/secrets && chown 10001 /app/secrets && chmod 700 /app/secrets
+
 USER 10001
 ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75"
 EXPOSE 8080
