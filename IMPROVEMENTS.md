@@ -66,20 +66,25 @@ When changing the data, update `transactions.arff` and `transactions.csv` togeth
 
 ## Rate limiting and DoS protection (in progress)
 
-Noted on 2027-01-01. Only login attempts are limited so far, per username, in the application service (`fraud.security.login-rate-limit`, 5 per minute by default, in memory); over the limit it answers like wrong credentials. No other request is limited. Do it together with the authentication endpoints, and before exposing the API publicly.
+Noted on 2027-01-01. Two limits exist so far, both fixed-window and in memory:
+
+- Per username, on login, in the application service (`fraud.security.login-rate-limit`, 5 per minute by default); over the limit it answers like wrong credentials.
+- Per client IP, on every request, before authentication (`fraud.security.ip-rate-limit`: login 10, session 30, health 60, anything else 120 per minute); over the limit it answers `429` with `Retry-After`. `X-Forwarded-For` is ignored.
+
+There is no limit per authenticated user yet. Finish it before exposing the API publicly.
 
 **Scope:** limits in the application slow down abuse, brute force and expensive calls. They do not stop a volumetric DDoS, which has to be filtered before it reaches the application (CDN, WAF or reverse proxy with connection limits).
 
 ### Limits per endpoint
 
-Starting values, to be tuned with real traffic and configured in properties. Endpoints marked "planned" do not exist yet.
+Starting values, to be tuned with real traffic and configured in properties. Endpoints marked "planned" do not exist yet. Of these, only the limits by IP and the login limit by username are applied.
 
 | Endpoint | Main risk | Key | Starting limit |
 |---|---|---|---|
-| Login (planned) | password guessing; Argon2id cost | IP; username | 10/min; 5/min |
+| Login | password guessing; Argon2id cost | IP; username | 10/min; 5/min |
 | Password reset request (planned) | email bombing | IP; email | 5/h; 3/h |
 | Password reset confirmation (planned) | code guessing | IP; email | 10/h; 5/h |
-| Refresh and logout (planned) | token guessing, flooding | IP | 30/min |
+| Refresh and logout | token guessing, flooding | IP | 30/min |
 | User registration (planned) | mass account creation | user | 10/h |
 | Password change, password assignment, email change (planned) | Argon2id cost, takeover | user | 5/h |
 | `POST /api/v1/fraud/predictions` | flooding; every call writes a history row | user | 60/min |
@@ -102,13 +107,15 @@ Starting values, to be tuned with real traffic and configured in properties. End
 ### To do
 
 - [x] Login limit per username: `ILoginRateLimiter` port and in-memory fixed-window adapter, checked before the user lookup and the password hash.
-- [ ] Generalize the limiter for the other endpoints and keys (evaluate Bucket4j, checking compatibility with the Spring Boot version).
-- [ ] Filter in `presentation.rest.security`: IP limit before authentication, user limit after it; policies in a map per route, without chains of `if`.
-- [ ] Limits in configuration properties, validated at startup.
+- [x] Generalize the limiter for other endpoints and keys: `IRateLimiter` port and `InMemoryRateLimiter` adapter, with a bounded number of keys (`fraud.security.rate-limiter.max-tracked-clients`). Bucket4j was not needed.
+- [x] IP limit filter before authentication, with the policies per route in an enum (`EIpRateLimitPolicy`).
+- [ ] User limit filter after authentication.
+- [x] Limits per IP and of the login in configuration properties, validated at startup.
 - [ ] Concurrency cap for password hashing.
 - [ ] Maximum request body size.
 - [ ] Metric and log of rejected requests, without personal data.
-- [ ] Tests: limit reached, window renewed, keys independent, same answer for existing and unknown accounts.
+- [ ] End-to-end test of a `429` through the real filter chain.
+- [ ] Tests for the limits still missing: limit reached, window renewed, keys independent, same answer for existing and unknown accounts.
 - [ ] Production: reverse proxy or WAF with its own limits, and `server.forward-headers-strategy` set for it.
 
 ## User authentication (in progress)

@@ -1,95 +1,52 @@
 package com.ai.ml.weka.fraud.infrastructure.security;
 
+import com.ai.ml.weka.fraud.application.port.out.IRateLimiter;
 import com.ai.ml.weka.fraud.domain.model.throttling.RateLimit;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.time.Clock;
 import java.time.Duration;
-import java.time.Instant;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.mock;
+import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.when;
 
+@ExtendWith(MockitoExtension.class)
 public class InMemoryLoginRateLimiterTest {
-    private static final Instant NOW = Instant.parse("2027-01-01T12:00:00Z");
-    private static final RateLimit LIMIT = new RateLimit(1, Duration.ofMinutes(1));
+    private static final RateLimit LIMIT = new RateLimit(5, Duration.ofMinutes(1));
 
-    private final Clock clock = mock(Clock.class);
+    @Mock
+    private IRateLimiter rateLimiter;
 
-    @BeforeEach
-    void setUp() {
-        when(clock.instant()).thenReturn(NOW);
+    @Test
+    void acceptsALoginWithNoTimeToWait() {
+        when(this.rateLimiter.tryAcquire("alice", LIMIT)).thenReturn(Duration.ZERO);
+
+        assertThat(loginRateLimiter().tryAcquire("alice")).isTrue();
     }
 
     @Test
-    void refusesALoginAboveItsLimitWithoutAffectingOthers() {
-        InMemoryLoginRateLimiter limiter = limiterTracking(10);
+    void refusesALoginThatHasToWait() {
+        when(this.rateLimiter.tryAcquire("alice", LIMIT)).thenReturn(Duration.ofSeconds(30));
 
-        assertThat(limiter.tryAcquire("maria")).isTrue();
-        assertThat(limiter.tryAcquire("maria")).isFalse();
-        assertThat(limiter.tryAcquire("joao")).isTrue();
+        assertThat(loginRateLimiter().tryAcquire("alice")).isFalse();
     }
 
     @Test
     void countsCaseAndSurroundingSpaceVariationsAsTheSameLogin() {
-        InMemoryLoginRateLimiter limiter = limiterTracking(10);
-        limiter.tryAcquire("maria");
+        when(this.rateLimiter.tryAcquire("alice", LIMIT)).thenReturn(Duration.ofSeconds(30));
 
-        assertThat(limiter.tryAcquire("  MARIA ")).isFalse();
-    }
-
-    @Test
-    void countsHugeLoginsByTheirBeginningOnly() {
-        InMemoryLoginRateLimiter limiter = limiterTracking(10);
-        String huge = "a".repeat(10_000);
-        limiter.tryAcquire(huge);
-
-        assertThat(limiter.tryAcquire(huge + "b")).isFalse();
-    }
-
-    @Test
-    void acceptsTheLoginAgainWhenTheWindowExpires() {
-        InMemoryLoginRateLimiter limiter = limiterTracking(10);
-        limiter.tryAcquire("maria");
-        when(clock.instant()).thenReturn(NOW.plus(LIMIT.window()));
-
-        assertThat(limiter.tryAcquire("maria")).isTrue();
-    }
-
-    @Test
-    void letsANewLoginThroughUntrackedWhenFull() {
-        InMemoryLoginRateLimiter limiter = limiterTracking(1);
-        limiter.tryAcquire("maria");
-
-        assertThat(limiter.tryAcquire("joao")).isTrue();
-        assertThat(limiter.tryAcquire("joao")).isTrue();
-        assertThat(limiter.tryAcquire("maria")).isFalse();
-    }
-
-    @Test
-    void freesExpiredLoginsToTrackNewOnes() {
-        InMemoryLoginRateLimiter limiter = limiterTracking(1);
-        limiter.tryAcquire("maria");
-        when(clock.instant()).thenReturn(NOW.plus(LIMIT.window()));
-
-        assertThat(limiter.tryAcquire("joao")).isTrue();
-        assertThat(limiter.tryAcquire("joao")).isFalse();
+        assertThat(loginRateLimiter().tryAcquire("  ALICE ")).isFalse();
     }
 
     @Test
     void rejectsAnInvalidConfiguration() {
-        assertThatThrownBy(() -> new InMemoryLoginRateLimiter(LIMIT, 0, clock))
-            .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new InMemoryLoginRateLimiter(null, 1, clock))
-            .isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> new InMemoryLoginRateLimiter(LIMIT, 1, null))
-            .isInstanceOf(NullPointerException.class);
+        assertThatNullPointerException().isThrownBy(() -> new InMemoryLoginRateLimiter(null, LIMIT));
+        assertThatNullPointerException().isThrownBy(() -> new InMemoryLoginRateLimiter(this.rateLimiter, null));
     }
 
-    private InMemoryLoginRateLimiter limiterTracking(int maxTrackedLogins) {
-        return new InMemoryLoginRateLimiter(LIMIT, maxTrackedLogins, clock);
+    private InMemoryLoginRateLimiter loginRateLimiter() {
+        return new InMemoryLoginRateLimiter(this.rateLimiter, LIMIT);
     }
 }

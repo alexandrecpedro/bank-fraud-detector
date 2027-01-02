@@ -1,5 +1,6 @@
 package com.ai.ml.weka.fraud.domain.model.throttling;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Objects;
 
@@ -36,5 +37,11 @@ public record RateWindow(Instant startedAt, int attempts) {
 
     public boolean isWithin(RateLimit limit) {
         return attempts <= limit.maxAttempts();
+    }
+
+    /** Time left until the window closes; zero when it has already expired. */
+    public Duration remaining(Instant now, RateLimit limit) {
+        Duration left = Duration.between(now, startedAt.plus(limit.window()));
+        return left.isNegative() ? Duration.ZERO : left;
     }
 }

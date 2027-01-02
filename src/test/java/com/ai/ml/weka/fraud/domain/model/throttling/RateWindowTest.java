@@ -40,6 +40,15 @@ public class RateWindowTest {
     }
 
     @Test
+    void tellsHowLongUntilTheWindowCloses() {
+        RateWindow window = RateWindow.openedAt(NOW);
+
+        assertThat(window.remaining(NOW.plusSeconds(20), LIMIT)).isEqualTo(Duration.ofSeconds(40));
+        assertThat(window.remaining(NOW.plus(LIMIT.window()), LIMIT)).isZero();
+        assertThat(window.remaining(NOW.plus(LIMIT.window()).plusSeconds(1), LIMIT)).isZero();
+    }
+
+    @Test
     void rejectsAnInvalidWindow() {
         assertThatThrownBy(() -> new RateWindow(null, 1)).isInstanceOf(NullPointerException.class);
         assertThatThrownBy(() -> new RateWindow(NOW, 0)).isInstanceOf(IllegalArgumentException.class);

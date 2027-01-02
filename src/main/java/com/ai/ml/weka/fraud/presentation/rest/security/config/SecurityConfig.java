@@ -2,14 +2,20 @@ package com.ai.ml.weka.fraud.presentation.rest.security.config;
 
 import com.ai.ml.weka.fraud.application.port.in.IAccessTokenAuthentication;
 import com.ai.ml.weka.fraud.application.port.in.IAuthentication;
+import com.ai.ml.weka.fraud.application.port.out.IRateLimiter;
 import com.ai.ml.weka.fraud.domain.model.user.ERole;
+import com.ai.ml.weka.fraud.presentation.rest.security.ApiPaths;
 import com.ai.ml.weka.fraud.presentation.rest.security.authentication.ApiKeyAuthenticationFilter;
 import com.ai.ml.weka.fraud.presentation.rest.security.authentication.BearerTokenAuthenticationFilter;
 import com.ai.ml.weka.fraud.presentation.rest.security.authentication.IApiKeyAuthenticator;
 import com.ai.ml.weka.fraud.presentation.rest.security.authentication.RoleAuthorities;
 import com.ai.ml.weka.fraud.presentation.rest.security.authentication.SessionCookies;
+import com.ai.ml.weka.fraud.presentation.rest.security.handler.ProblemDetailTooManyRequestsHandler;
+import com.ai.ml.weka.fraud.presentation.rest.security.ratelimit.IpRateLimitFilter;
+import com.ai.ml.weka.fraud.presentation.rest.security.ratelimit.IpRateLimitProperties;
 import jakarta.servlet.DispatcherType;
 import org.jspecify.annotations.Nullable;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -21,27 +27,26 @@ import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
+import org.springframework.security.web.authentication.logout.LogoutFilter;
 
 import java.util.List;
 
 @Configuration
 @EnableWebSecurity
+@EnableConfigurationProperties(IpRateLimitProperties.class)
 public class SecurityConfig {
     private static final String[] PUBLIC_PATHS = {
-        "/actuator/health/**",
+        ApiPaths.HEALTH,
         "/swagger-ui.html",
         "/swagger-ui/**",
         "/v3/api-docs/**"
     };
 
-    /** Called before the user holds any token: the credentials go in the body. */
-    private static final String LOGIN_PATH = "/api/v1/auth/login";
-
     /** Protected routes and the roles that may call them; anything not listed here or above is denied. */
     private static final List<AccessRule> ACCESS_RULES = List.of(
         new AccessRule(HttpMethod.POST, List.of(ERole.CLIENT, ERole.ADMIN),
             "/api/v1/fraud/predictions",
-            "/api/v1/auth/logout"),
+            ApiPaths.LOGOUT),
         new AccessRule(null, List.of(ERole.ADMIN),
             "/api/v1/fraud/analyses/**",
             "/api/v1/fraud/model/**",
@@ -56,6 +61,9 @@ public class SecurityConfig {
         IAccessTokenAuthentication accessTokenAuthentication,
         IAuthentication authentication,
         SessionCookies sessionCookies,
+        IRateLimiter requestRateLimiter,
+        IpRateLimitProperties ipRateLimitProperties,
+        ProblemDetailTooManyRequestsHandler tooManyRequestsHandler,
         AuthenticationEntryPoint authenticationEntryPoint,
         AccessDeniedHandler accessDeniedHandler
     ) {
@@ -68,6 +76,11 @@ public class SecurityConfig {
             .logout(AbstractHttpConfigurer::disable)
             .sessionManagement(
                 session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
+            )
+            // Runs before both authentication filters, so a blocked client costs no credential check.
+            .addFilterBefore(
+                new IpRateLimitFilter(requestRateLimiter, ipRateLimitProperties, tooManyRequestsHandler),
+                LogoutFilter.class
             )
             .addFilterBefore(
                 new ApiKeyAuthenticationFilter(apiKeyAuthenticator), AnonymousAuthenticationFilter.class
@@ -86,7 +99,8 @@ public class SecurityConfig {
                     // The error dispatch must keep the original status (404, 500) instead of becoming 401 or 403.
                     requests.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll();
                     requests.requestMatchers(PUBLIC_PATHS).permitAll();
-                    requests.requestMatchers(HttpMethod.POST, LOGIN_PATH).permitAll();
+                    // Called before the user holds any token: the credentials go in the body.
+                    requests.requestMatchers(HttpMethod.POST, ApiPaths.LOGIN).permitAll();
                     ACCESS_RULES.forEach(rule -> requests
                         .requestMatchers(rule.method(), rule.paths())
                         .hasAnyAuthority(rule.authorities()));

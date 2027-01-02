@@ -29,6 +29,7 @@ public enum EErrorMessage {
     SERVICE_NOT_READY("The service is not ready! Try again later!"),
     SERVICE_UNAVAILABLE("The service is temporarily unavailable! Try again later!"),
     SHORT_PASSWORD("Password must have at least %d characters!"),
+    TOO_MANY_REQUESTS("Too many requests!"),
     TRAINING_IN_PROGRESS("A model training is already in progress!"),
     TRANSACTION_ANALYSIS_FAILED("The transaction could not be analyzed!"),
     TRANSACTION_CLASSIFICATION_FAILED("The transaction could not be classified!"),

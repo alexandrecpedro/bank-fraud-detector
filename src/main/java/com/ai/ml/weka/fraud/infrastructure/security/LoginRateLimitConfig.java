@@ -16,6 +16,7 @@ public class LoginRateLimitConfig {
 
     @Bean
     ILoginRateLimiter loginRateLimiter(LoginRateLimitProperties properties, Clock clock) {
-        return new InMemoryLoginRateLimiter(properties.limit(), properties.maxTrackedLogins(), clock);
+        return new InMemoryLoginRateLimiter(
+            new InMemoryRateLimiter(properties.maxTrackedLogins(), clock), properties.limit());
     }
 }
