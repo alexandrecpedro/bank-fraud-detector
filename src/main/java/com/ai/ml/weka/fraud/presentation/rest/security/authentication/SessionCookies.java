@@ -1,6 +1,7 @@
 package com.ai.ml.weka.fraud.presentation.rest.security.authentication;
 
 import com.ai.ml.weka.fraud.domain.model.user.IssuedTokens;
+import com.ai.ml.weka.fraud.presentation.rest.security.ApiPaths;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -24,7 +25,7 @@ public class SessionCookies {
     static final String ACCESS_TOKEN = "access_token";
     static final String REFRESH_TOKEN = "refresh_token";
 
-    private static final String PATH = "/api";
+    private static final String PATH = ApiPaths.API;
     private static final String SAME_SITE = "Strict";
 
     private final Clock clock;

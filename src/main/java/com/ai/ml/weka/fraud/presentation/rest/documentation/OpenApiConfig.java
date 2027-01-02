@@ -1,6 +1,5 @@
 package com.ai.ml.weka.fraud.presentation.rest.documentation;
 
-import com.ai.ml.weka.fraud.presentation.rest.security.authentication.ApiKeyAuthenticationFilter;
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Info;
@@ -21,15 +20,7 @@ public class OpenApiConfig {
                 .version("v1")
                 .description("Classifies bank transactions using a Weka model."))
             .components(new Components()
-                .addSecuritySchemes(SecuritySchemes.API_KEY, apiKeyScheme())
                 .addSecuritySchemes(SecuritySchemes.BEARER, bearerScheme()));
-    }
-
-    private static SecurityScheme apiKeyScheme() {
-        return new SecurityScheme()
-            .type(SecurityScheme.Type.APIKEY)
-            .in(SecurityScheme.In.HEADER)
-            .name(ApiKeyAuthenticationFilter.API_KEY_HEADER);
     }
 
     private static SecurityScheme bearerScheme() {

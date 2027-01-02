@@ -12,6 +12,7 @@ import com.ai.ml.weka.fraud.presentation.rest.request.TransactionRequest;
 import com.ai.ml.weka.fraud.presentation.rest.response.FraudAnalysisResponse;
 import com.ai.ml.weka.fraud.presentation.rest.response.FraudPredictionResponse;
 import com.ai.ml.weka.fraud.presentation.rest.response.PagedResponse;
+import com.ai.ml.weka.fraud.presentation.rest.security.ApiPaths;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.ExampleObject;
@@ -26,9 +27,8 @@ import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
 
 @Tag(name = "BankFraudDetection", description = "Fraud detection for bank transactions")
-@SecurityRequirement(name = SecuritySchemes.API_KEY)
+@SecurityRequirement(name = SecuritySchemes.BEARER)
 @RestController
-@RequestMapping(path = "/api/v1/fraud")
 public class BankFraudDetectionController {
     private static final Logger log = LoggerFactory.getLogger(BankFraudDetectionController.class);
 
@@ -58,7 +58,7 @@ public class BankFraudDetectionController {
     @ProblemResponses.Unavailable
     @ProblemResponses.Unauthorized
     @ProblemResponses.Forbidden
-    @PostMapping(path = "/predictions")
+    @PostMapping(path = ApiPaths.PREDICTIONS)
     public FraudPredictionResponse predictFraud(@Valid @RequestBody TransactionRequest request) {
         log.info("Starting inference...");
         Transaction transaction = request.toTransaction();
@@ -73,7 +73,7 @@ public class BankFraudDetectionController {
     @ProblemResponses.Unavailable
     @ProblemResponses.Unauthorized
     @ProblemResponses.Forbidden
-    @GetMapping(path = "/analyses")
+    @GetMapping(path = ApiPaths.ANALYSES)
     public PagedResponse<FraudAnalysisResponse> findAnalyses(
         @Valid @ParameterObject AnalysisSearchRequest search,
         @Valid @ParameterObject PageWindowRequest window
@@ -90,7 +90,7 @@ public class BankFraudDetectionController {
     @ProblemResponses.Unavailable
     @ProblemResponses.Unauthorized
     @ProblemResponses.Forbidden
-    @GetMapping(path = "/analyses/{id}")
+    @GetMapping(path = ApiPaths.ANALYSES + "/{id}")
     public FraudAnalysisResponse findAnalysisById(@PathVariable long id) {
         return FraudAnalysisResponse.fromDomain(this.fraudAnalysisQuery.findAnalysisById(id));
     }

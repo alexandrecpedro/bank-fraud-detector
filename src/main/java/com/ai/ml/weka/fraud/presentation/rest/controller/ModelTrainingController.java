@@ -5,6 +5,7 @@ import com.ai.ml.weka.fraud.application.port.in.IModelTrainingStatusQuery;
 import com.ai.ml.weka.fraud.presentation.rest.documentation.ProblemResponses;
 import com.ai.ml.weka.fraud.presentation.rest.documentation.SecuritySchemes;
 import com.ai.ml.weka.fraud.presentation.rest.response.ModelTrainingResponse;
+import com.ai.ml.weka.fraud.presentation.rest.security.ApiPaths;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -18,17 +19,15 @@ import org.springframework.web.bind.annotation.RestController;
 import java.net.URI;
 
 @Tag(name = "ModelTraining", description = "Training of the classification model")
-@SecurityRequirement(name = SecuritySchemes.API_KEY)
+@SecurityRequirement(name = SecuritySchemes.BEARER)
 @RestController
-@RequestMapping(path = ModelTrainingController.PATH)
+@RequestMapping(path = ApiPaths.TRAINING)
 public class ModelTrainingController {
-    static final String PATH = "/api/v1/fraud/model/training";
 
     private final IModelTrainer modelTrainer;
     private final IModelTrainingStatusQuery modelTrainingStatusQuery;
 
-    public ModelTrainingController(IModelTrainer modelTrainer,
-                                   IModelTrainingStatusQuery modelTrainingStatusQuery) {
+    public ModelTrainingController(IModelTrainer modelTrainer, IModelTrainingStatusQuery modelTrainingStatusQuery) {
         this.modelTrainer = modelTrainer;
         this.modelTrainingStatusQuery = modelTrainingStatusQuery;
     }
@@ -42,7 +41,7 @@ public class ModelTrainingController {
     public ResponseEntity<ModelTrainingResponse> startTraining() {
         this.modelTrainer.startTraining();
         return ResponseEntity.accepted()
-            .location(URI.create(PATH))
+            .location(URI.create(ApiPaths.TRAINING))
             .body(currentStatus());
     }
 

@@ -35,23 +35,25 @@ import java.util.List;
 @EnableWebSecurity
 @EnableConfigurationProperties(IpRateLimitProperties.class)
 public class SecurityConfig {
+    private static final String ANY_SUBPATH = "/**";
+
     private static final String[] PUBLIC_PATHS = {
         ApiPaths.HEALTH,
-        "/swagger-ui.html",
-        "/swagger-ui/**",
-        "/v3/api-docs/**"
+        ApiPaths.SWAGGER_UI_PAGE,
+        ApiPaths.SWAGGER_UI + ANY_SUBPATH,
+        ApiPaths.API_DOCS + ANY_SUBPATH
     };
 
     /** Protected routes and the roles that may call them; anything not listed here or above is denied. */
     private static final List<AccessRule> ACCESS_RULES = List.of(
         new AccessRule(HttpMethod.POST, List.of(ERole.CLIENT, ERole.ADMIN),
-            "/api/v1/fraud/predictions",
+            ApiPaths.PREDICTIONS,
             ApiPaths.LOGOUT),
         new AccessRule(null, List.of(ERole.ADMIN),
-            "/api/v1/fraud/analyses/**",
-            "/api/v1/fraud/model/**",
-            "/api/v1/fraud/report",
-            "/actuator/metrics/**")
+            ApiPaths.ANALYSES + ANY_SUBPATH,
+            ApiPaths.MODEL + ANY_SUBPATH,
+            ApiPaths.REPORT,
+            ApiPaths.METRICS + ANY_SUBPATH)
     );
 
     @Bean

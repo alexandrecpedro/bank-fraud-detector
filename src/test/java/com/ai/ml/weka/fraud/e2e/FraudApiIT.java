@@ -3,9 +3,9 @@ package com.ai.ml.weka.fraud.e2e;
 import com.ai.ml.weka.fraud.domain.model.EOrigin;
 import com.ai.ml.weka.fraud.domain.model.analysis.EFraudReason;
 import com.ai.ml.weka.fraud.domain.model.training.ETrainingStatus;
+import com.ai.ml.weka.fraud.domain.model.user.ERole;
 import com.ai.ml.weka.fraud.presentation.rest.response.*;
-import com.ai.ml.weka.fraud.support.TestApiKeys;
-import com.ai.ml.weka.fraud.support.TestApiKeyConfiguration;
+import com.ai.ml.weka.fraud.support.TestUsers;
 import com.ai.ml.weka.fraud.support.TestcontainersConfiguration;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -33,35 +33,33 @@ import java.util.List;
 import java.util.Objects;
 import java.util.stream.Stream;
 
+import static com.ai.ml.weka.fraud.presentation.rest.security.ApiPaths.*;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureRestTestClient
-@Import({TestcontainersConfiguration.class, TestApiKeyConfiguration.class})
+@Import({TestcontainersConfiguration.class, TestUsers.class})
 public class FraudApiIT {
-    private static final String PREDICTIONS = "/api/v1/fraud/predictions";
-    private static final String ANALYSES = "/api/v1/fraud/analyses";
-    private static final String TRAINING = "/api/v1/fraud/model/training";
-    private static final String REPORT = "/api/v1/fraud/report";
-    private static final String LATEST_EVALUATION = "/api/v1/fraud/model/evaluation";
-    private static final String EVALUATIONS = "/api/v1/fraud/model/evaluations";
     private static final double THRESHOLD = 0.5;
 
     @Autowired
     private RestTestClient anonymousClient;
 
-    /** Sends the admin key; predictions use the client key instead. */
+    /** Sends the admin access token; predictions use the client token instead. */
     private RestTestClient client;
 
     @Autowired
     private JdbcClient jdbcClient;
 
+    @Autowired
+    private TestUsers testUsers;
+
     @BeforeEach
     void setUp() {
         this.client = this.anonymousClient.mutate()
-            .defaultHeader(TestApiKeys.HEADER, TestApiKeys.ADMIN)
+            .defaultHeader(HttpHeaders.AUTHORIZATION, this.testUsers.authorization(ERole.ADMIN))
             .build();
         await().atMost(Duration.ofSeconds(30))
             .until(() -> trainingStatus() == ETrainingStatus.READY);
@@ -154,7 +152,7 @@ public class FraudApiIT {
     })
     void rejectsInvalidTransaction(String body) {
         this.anonymousClient.post().uri(PREDICTIONS)
-            .header(TestApiKeys.HEADER, TestApiKeys.CLIENT)
+            .header(HttpHeaders.AUTHORIZATION, this.testUsers.authorization(ERole.CLIENT))
             .contentType(MediaType.APPLICATION_JSON)
             .body(body)
             .exchange()
@@ -259,7 +257,7 @@ public class FraudApiIT {
 
     private FraudPredictionResponse predict(double amount, EOrigin origin) {
         return this.anonymousClient.post().uri(PREDICTIONS)
-            .header(TestApiKeys.HEADER, TestApiKeys.CLIENT)
+            .header(HttpHeaders.AUTHORIZATION, this.testUsers.authorization(ERole.CLIENT))
             .contentType(MediaType.APPLICATION_JSON)
             .body(new TransactionPayload(amount, origin))
             .exchange()

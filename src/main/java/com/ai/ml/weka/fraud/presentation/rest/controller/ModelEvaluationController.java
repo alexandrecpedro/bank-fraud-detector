@@ -6,6 +6,7 @@ import com.ai.ml.weka.fraud.presentation.rest.documentation.SecuritySchemes;
 import com.ai.ml.weka.fraud.presentation.rest.request.PageWindowRequest;
 import com.ai.ml.weka.fraud.presentation.rest.response.ModelEvaluationResponse;
 import com.ai.ml.weka.fraud.presentation.rest.response.PagedResponse;
+import com.ai.ml.weka.fraud.presentation.rest.security.ApiPaths;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -14,13 +15,11 @@ import jakarta.validation.Valid;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @Tag(name = "ModelEvaluation", description = "Quality metrics of the classification model")
-@SecurityRequirement(name = SecuritySchemes.API_KEY)
+@SecurityRequirement(name = SecuritySchemes.BEARER)
 @RestController
-@RequestMapping("/api/v1/fraud/model")
 public class ModelEvaluationController {
     private final IModelEvaluationQuery modelEvaluationQuery;
 
@@ -34,7 +33,7 @@ public class ModelEvaluationController {
     @ProblemResponses.Unavailable
     @ProblemResponses.Unauthorized
     @ProblemResponses.Forbidden
-    @GetMapping(path = "/evaluation")
+    @GetMapping(path = ApiPaths.LATEST_EVALUATION)
     public ModelEvaluationResponse findLatest() {
         return ModelEvaluationResponse.fromDomain(this.modelEvaluationQuery.findLatest());
     }
@@ -45,7 +44,7 @@ public class ModelEvaluationController {
     @ProblemResponses.Unavailable
     @ProblemResponses.Unauthorized
     @ProblemResponses.Forbidden
-    @GetMapping(path = "/evaluations")
+    @GetMapping(path = ApiPaths.EVALUATIONS)
     public PagedResponse<ModelEvaluationResponse> findAll(@Valid @ParameterObject PageWindowRequest request) {
         return PagedResponse.fromDomain(
             this.modelEvaluationQuery.findAll(request.toPageWindow()),
@@ -60,7 +59,7 @@ public class ModelEvaluationController {
     @ProblemResponses.Unavailable
     @ProblemResponses.Unauthorized
     @ProblemResponses.Forbidden
-    @GetMapping(path = "/evaluations/{id}")
+    @GetMapping(path = ApiPaths.EVALUATIONS + "/{id}")
     public ModelEvaluationResponse findById(@PathVariable long id) {
         return ModelEvaluationResponse.fromDomain(this.modelEvaluationQuery.findById(id));
     }

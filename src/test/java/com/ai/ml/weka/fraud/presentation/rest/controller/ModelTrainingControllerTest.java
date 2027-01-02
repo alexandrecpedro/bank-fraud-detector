@@ -6,6 +6,7 @@ import com.ai.ml.weka.fraud.domain.exception.EErrorMessage;
 import com.ai.ml.weka.fraud.domain.exception.TrainingInProgressException;
 import com.ai.ml.weka.fraud.domain.model.training.ETrainingStatus;
 import com.ai.ml.weka.fraud.presentation.rest.exception.ApiExceptionHandler;
+import com.ai.ml.weka.fraud.presentation.rest.security.ApiPaths;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -16,7 +17,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 public class ModelTrainingControllerTest {
-    private static final String PATH = "/api/v1/fraud/model/training";
+    private static final String PATH = ApiPaths.TRAINING;
 
     private final IModelTrainer modelTrainer = mock(IModelTrainer.class);
     private final IModelTrainingStatusQuery modelTrainingStatusQuery = mock(IModelTrainingStatusQuery.class);

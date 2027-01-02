@@ -8,6 +8,7 @@ import com.ai.ml.weka.fraud.domain.model.user.Credentials;
 import com.ai.ml.weka.fraud.domain.model.user.ERole;
 import com.ai.ml.weka.fraud.domain.model.user.IssuedTokens;
 import com.ai.ml.weka.fraud.presentation.rest.exception.ApiExceptionHandler;
+import com.ai.ml.weka.fraud.presentation.rest.security.ApiPaths;
 import com.ai.ml.weka.fraud.presentation.rest.security.authentication.SessionCookies;
 import jakarta.servlet.http.HttpServletResponse;
 import org.junit.jupiter.api.AfterEach;
@@ -29,8 +30,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 public class AuthenticationControllerTest {
-    private static final String LOGIN_PATH = AuthenticationController.PATH + AuthenticationController.LOGIN;
-    private static final String LOGOUT_PATH = AuthenticationController.PATH + AuthenticationController.LOGOUT;
+    private static final String LOGIN_PATH = ApiPaths.LOGIN;
+    private static final String LOGOUT_PATH = ApiPaths.LOGOUT;
 
     private static final String USERNAME = "maria.silva";
     private static final String PASSWORD = "dummy-password";

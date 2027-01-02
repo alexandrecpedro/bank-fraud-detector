@@ -13,6 +13,7 @@ import com.ai.ml.weka.fraud.domain.model.analysis.FraudAnalysis;
 import com.ai.ml.weka.fraud.domain.model.analysis.FraudVerdict;
 import com.ai.ml.weka.fraud.domain.model.paging.PagedResult;
 import com.ai.ml.weka.fraud.presentation.rest.exception.ApiExceptionHandler;
+import com.ai.ml.weka.fraud.presentation.rest.security.ApiPaths;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -40,8 +41,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 public class BankFraudDetectionControllerTest {
-    private static final String ANALYSES = "/api/v1/fraud/analyses";
-    private static final String PREDICTIONS = "/api/v1/fraud/predictions";
+    private static final String ANALYSES = ApiPaths.ANALYSES;
+    private static final String PREDICTIONS = ApiPaths.PREDICTIONS;
     private static final String PAYLOAD = """
             {"amount": 5000, "origin": "INTERNATIONAL"}
             """;

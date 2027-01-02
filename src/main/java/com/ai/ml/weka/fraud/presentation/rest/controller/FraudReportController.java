@@ -3,6 +3,7 @@ package com.ai.ml.weka.fraud.presentation.rest.controller;
 import com.ai.ml.weka.fraud.application.port.in.IFraudReportQuery;
 import com.ai.ml.weka.fraud.presentation.rest.documentation.ProblemResponses;
 import com.ai.ml.weka.fraud.presentation.rest.documentation.SecuritySchemes;
+import com.ai.ml.weka.fraud.presentation.rest.security.ApiPaths;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -15,9 +16,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @Tag(name = "FraudReport", description = "Report of the model metrics and the analysis history")
-@SecurityRequirement(name = SecuritySchemes.API_KEY)
+@SecurityRequirement(name = SecuritySchemes.BEARER)
 @RestController
-@RequestMapping("/api/v1/fraud/report")
+@RequestMapping(ApiPaths.REPORT)
 public class FraudReportController {
     private static final String ATTACHMENT = ContentDisposition.attachment()
         .filename("fraud-report.pdf")

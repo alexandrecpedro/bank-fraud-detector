@@ -8,6 +8,7 @@ import com.ai.ml.weka.fraud.domain.model.paging.PagedResult;
 import com.ai.ml.weka.fraud.domain.model.training.ModelEvaluation;
 import com.ai.ml.weka.fraud.domain.model.training.ModelEvaluationSnapshot;
 import com.ai.ml.weka.fraud.presentation.rest.exception.ApiExceptionHandler;
+import com.ai.ml.weka.fraud.presentation.rest.security.ApiPaths;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -25,8 +26,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 public class ModelEvaluationControllerTest {
-    private static final String LATEST_PATH = "/api/v1/fraud/model/evaluation";
-    private static final String HISTORY_PATH = "/api/v1/fraud/model/evaluations";
+    private static final String LATEST_PATH = ApiPaths.LATEST_EVALUATION;
+    private static final String HISTORY_PATH = ApiPaths.EVALUATIONS;
     private static final String BY_ID_PATH = HISTORY_PATH + "/{id}";
 
     private static final String PAGE_PARAM = "page";

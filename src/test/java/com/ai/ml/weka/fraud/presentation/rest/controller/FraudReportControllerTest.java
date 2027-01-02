@@ -4,6 +4,7 @@ import com.ai.ml.weka.fraud.application.port.in.IFraudReportQuery;
 import com.ai.ml.weka.fraud.domain.exception.EErrorMessage;
 import com.ai.ml.weka.fraud.domain.exception.ModelEvaluationNotFoundException;
 import com.ai.ml.weka.fraud.presentation.rest.exception.ApiExceptionHandler;
+import com.ai.ml.weka.fraud.presentation.rest.security.ApiPaths;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -20,7 +21,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 public class FraudReportControllerTest {
-    private static final String PATH = "/api/v1/fraud/report";
+    private static final String PATH = ApiPaths.REPORT;
     private static final String ATTACHMENT = "attachment; filename=\"fraud-report.pdf\"";
 
     private final IFraudReportQuery fraudReportQuery = mock(IFraudReportQuery.class);
