@@ -27,20 +27,87 @@ REST API that classifies bank transactions as fraudulent or legitimate using a W
 
 Hexagonal (ports and adapters): the application core depends only on interfaces, so Weka, JPA, mail and token libraries can be replaced without touching the use cases.
 
-```mermaid
-flowchart LR
-    client([Client]) --> security["Spring Security<br/>rate limit, token, roles"] --> rest["REST controllers"]
+Read it from top to bottom: a request comes in, is checked, is handled by the business core and only then reaches the technology.
 
-    subgraph core["Application core"]
-        inputPorts{{"Input ports"}} -.-> services["Services"] --> outputPorts{{"Output ports"}}
+```mermaid
+flowchart TB
+    subgraph people["👥 Who uses it"]
+        client(["🧑 Client<br/>checks transactions"])
+        admin(["🧑‍💼 Admin<br/>trains the model,<br/>reads history and reports"])
     end
 
-    rest --> inputPorts
-    outputPorts -.-> adapters["Adapters<br/>JPA, Weka, OpenPDF,<br/>JWT, Argon2, SMTP"]
-    adapters --> database[(PostgreSQL)]
+    subgraph gate["🛡️ 1. Security gate"]
+        direction LR
+        limit["🚦 Too many requests<br/>from one address?"] --> token["🎫 Valid login<br/>token?"] --> role["🔑 Allowed for<br/>this role?"]
+    end
+
+    subgraph api["🚪 2. Front door: REST API"]
+        controllers["Receives the request<br/>and returns the answer"]
+    end
+
+    subgraph core["🧠 3. Core: the business, with no vendor technology"]
+        direction LR
+        inputPorts{{"Input ports<br/>what the system can do"}} --> services["⚙️ Services<br/>coordinate each task"]
+        services --> rules["📏 Domain<br/>fraud rules and verdict"]
+        services --> outputPorts{{"Output ports<br/>what the system needs"}}
+    end
+
+    subgraph tools["🔌 4. Adapters: the technology, replaceable"]
+        weka["🤖 Weka J48<br/>decision tree"]
+        jpa["🗂️ JPA and Flyway<br/>read and write data"]
+        pdf["📄 OpenPDF<br/>builds the report"]
+        crypto["🔐 JWT and Argon2<br/>tokens and hashes"]
+        mail["✉️ SMTP<br/>sends reset codes"]
+    end
+
+    subgraph outside["🗄️ 5. Where things are kept or sent"]
+        database[("🐘 PostgreSQL")]
+        keys[("🗝️ Secret key files")]
+        mailbox["📬 Mail server<br/>Mailpit in development"]
+    end
+
+    people ==>|"sends a request"| gate
+    gate ==>|"only if every check passes"| api
+    api ==>|"asks for a task"| core
+    core ==>|"uses, through output ports"| tools
+    jpa --> database
+    crypto --> keys
+    mail --> mailbox
+
+    classDef person fill:#1d4ed8,stroke:#1e3a8a,color:#ffffff
+    classDef guard fill:#b91c1c,stroke:#7f1d1d,color:#ffffff
+    classDef door fill:#c2410c,stroke:#7c2d12,color:#ffffff
+    classDef brain fill:#15803d,stroke:#14532d,color:#ffffff
+    classDef port fill:#bbf7d0,stroke:#15803d,color:#14532d
+    classDef adapter fill:#6d28d9,stroke:#4c1d95,color:#ffffff
+    classDef store fill:#334155,stroke:#0f172a,color:#ffffff
+
+    class client,admin person
+    class limit,token,role guard
+    class controllers door
+    class services,rules brain
+    class inputPorts,outputPorts port
+    class weka,jpa,pdf,crypto,mail adapter
+    class database,keys,mailbox store
+
+    style people fill:#dbeafe,stroke:#1d4ed8,color:#1e3a8a
+    style gate fill:#fee2e2,stroke:#b91c1c,color:#7f1d1d
+    style api fill:#ffedd5,stroke:#c2410c,color:#7c2d12
+    style core fill:#dcfce7,stroke:#15803d,color:#14532d
+    style tools fill:#ede9fe,stroke:#6d28d9,color:#4c1d95
+    style outside fill:#e2e8f0,stroke:#334155,color:#0f172a
 ```
 
-Solid arrows are calls; dotted arrows go from each port (hexagon) to what implements it. See [docs/architecture.md](docs/architecture.md) for the request lifecycle, every port and its adapter, the login and token renewal sequences and the package tree.
+| Color | Block | In plain words |
+|---|---|---|
+| 🟦 Blue | Who uses it | The people who send requests |
+| 🟥 Red | Security gate | Three checks in a row; failing one stops the request (`429`, `401`, `403`) |
+| 🟧 Orange | Front door | The only way in: the HTTP API |
+| 🟩 Green | Core | The business decisions; it only knows interfaces (ports) |
+| 🟪 Purple | Adapters | The tools that do the technical work and can be swapped |
+| ⬛ Gray | Storage and mail | Where data is kept and where messages go |
+
+Public routes, such as login and health, skip the token and role checks. See [docs/architecture.md](docs/architecture.md) for the request lifecycle, every port and its adapter, the login and token renewal sequences and the package tree.
 
 ---
 
